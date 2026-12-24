@@ -1,0 +1,3026 @@
+B 0x8000 ===== LO QUE HAY EN LA RAM =====
+B 0x8000 E008/E00D tecla de funcion de cada jugador (0F, ninguna); E010-E019 la partida del jugador que espera;
+B 0x8000 E020-E02A el sonido; E02C ocho bytes de paso; E046-E077 las cinco zonas de las melodias;
+B 0x8000 E07C bit 5, el obrero parado por el final del tiempo, bit 6, el boton sigue apretado; E07E bit 0, la tecla sigue apretada;
+B 0x8000 E07F-E082 el reloj: cuadros, segundos, decenas y minutos; E083 a quien le toca; E084 si son dos; E088 el juego (0, 1, 2);
+B 0x8000 E089 decenas de segundo por piso; E08A-E08D el dinero, en BCD: seis cifras de dolares y dos de centavos; E08E/E08F lo que
+B 0x8000 vale un tornillo (dolares y centavos); E090 el nivel en BCD, E091 en binario; E092 las vidas; E093 premios que faltan para la vida;
+B 0x8000 E098-E0F6 el mapa del piso: diez columnas, un byte por casilla (FF nada, 00-0D viga tumbada, 0E-17 viga de pie, 18 ascensor);
+B 0x8000 E0F7 la casilla del obrero; E0F9/E0FA sus puntos dentro de ella; E0FB/E0FD su sitio en el piso; E105 hacia donde mira;
+B 0x8000 E10A la altura del ascensor; E113 el mando; E119 que vigas salen y si el plano es fijo; E137 estado del piso;
+B 0x8000 E138 estado de la partida; E139 a 1 si vale cualquier sitio; E13A el piso, E13B el ultimo; E144-E147 como va cada piso;
+B 0x8000 E14A el piso del ascensor; E15C-E179 seis relojes de cinco bytes; E17A lo que toca el obrero; E17B y E208 las vigas del piso,
+B 0x8000 tumbadas y de pie; E287-E2D6 los 20 sprites; E3C8 el azar; E400-EECF los dibujos desplegados de la ROM.
+D 0x8000 0x8004 cabecera "AB" y la direccion de INIT, 0x801B
+D 0x8004 0x801B relleno_cabecera Ceros, menos C3 04 01 en 0x8010 (un "jp 0104"): nada de este cartucho lo lee
+B 0x801B ===== ARRANQUE E INTERRUPCION =====
+L 0x801B arranque INIT; tambien la vuelta a empezar con CTRL+STOP y con el boton al acabar
+L 0x802D interrupcion El gancho H.KEYI: quita de la pila lo que guardo la BIOS y salta al cuadro del juego
+C 0x801B sin interrupciones
+C 0x801C la pila, debajo de la RAM alta
+C 0x801F el gancho de la interrupcion
+C 0x8022 su direccion
+C 0x8025 y el codigo de un jp
+C 0x8027 delante
+C 0x802A a preparar el juego
+C 0x802D HL aparte: hace falta para mover la pila
+C 0x8030 no toca los indicadores
+C 0x8031 22 bytes por encima: diez registros y la vuelta del gancho
+C 0x8034 HL = la pila como estaba antes de la BIOS
+C 0x8036 los tira
+C 0x8037 HL otra vez
+C 0x803A la BIOS habia cambiado de juego de registros: se vuelve al bueno
+C 0x803C y de ahi vuelve con su propio reti
+D 0x803F 0x8042 sin_uso_803f 24 C9 C9 (inc h, ret, ret): ninguna rutina la llama
+B 0x8042 ===== EL VDP, SIN BIOS =====
+L 0x8042 rellena_vram DE bytes de la VRAM, desde HL, con A
+C 0x8042 el valor, aparte
+C 0x8043 parte baja de la direccion
+C 0x8046 parte alta
+C 0x8047 bit 6: para escribir
+C 0x804B A otra vez
+C 0x804E un byte
+C 0x804F y otro, hasta DE
+L 0x8054 registros_apagado Los ocho registros, con la pantalla apagada y todo sobre la primera tabla
+C 0x8054 registro 0 a cero
+C 0x805A registro 1: pantalla apagada
+C 0x8060 registro 2: los nombres en 0x1800
+C 0x8066 registro 3
+C 0x806C registro 4
+C 0x8072 registro 5: los sprites en 0x1B00
+C 0x8078 registro 6: sus dibujos en 0x3800
+C 0x807E registro 7: borde transparente
+B 0x8085 ===== SONIDO: UN INTERPRETE DE TRES CANALES =====
+B 0x8085 Cinco zonas de diez bytes en 0xE046: +0 numero de sonido y canal, +1/+2 por donde va, +3/+4 periodo y atenuacion,
+B 0x8085 +5 duracion, +6/+7 cambio de tono, +8/+9 cambio de volumen. Es el mismo programa que lleva Zenji (0x006C-0x0386).
+L 0x8085 toca_sonido Pone en marcha el sonido B, si no esta sonando ya
+C 0x8085 guarda el numero
+C 0x8086 IX = su zona, HL = su entrada en la tabla
+C 0x8089 lo que hay ahora en esa zona
+C 0x808C sin el canal
+C 0x8090 el mismo: sigue como esta
+C 0x8091 el nuevo numero
+C 0x8094 atras, al puntero a los datos
+C 0x8096 la direccion de la melodia
+C 0x8099 por donde va
+C 0x809F lee la primera nota
+L 0x80A2 reparte_canales Vuelve a decidir que zona suena en cada canal: la ultima activa manda
+C 0x80A4 todos los canales, en silencio
+C 0x80A7 desde la primera zona
+C 0x80AC el sonido de la zona
+C 0x80B0 un 0: no hay mas zonas
+C 0x80B3 FF: zona vacia
+C 0x80B5 los dos bits altos: el canal
+C 0x80B7 a los bits 1 y 2
+C 0x80BD los punteros de cada canal
+C 0x80C3 IX, a DE
+C 0x80C4 el canal suena con esta zona
+C 0x80C7 la zona siguiente
+L 0x80D1 lee_nota Lee la siguiente orden de la melodia y la deja en la zona
+C 0x80D1 el sonido que es
+C 0x80D6 a la pila: hara falta al volver
+C 0x80D7 vacia, por si se acaba
+C 0x80DB por donde va
+C 0x80E1 la orden
+C 0x80E3 bit 5: silencio
+C 0x80E5 no lo es
+C 0x80E8 los cuadros que dura
+C 0x80EB sigue en el byte de detras
+C 0x80F1 atenuacion F: callado
+C 0x80F5 su duracion
+C 0x80F8 sin cambio de tono
+C 0x80FC ni de volumen
+C 0x8103 bit 4: fin de la melodia
+C 0x8107 bit 3: y vuelta a empezar
+C 0x810B el numero de sonido
+C 0x810C desde el principio
+C 0x8110 FF: la zona queda libre
+C 0x8116 0x04: una rutina propia
+C 0x8113 a cerrar la zona
+L 0xB158 presenta Acabada la melodia de llegar, otra mas corta
+C 0xB158 el sonido 15
+C 0xB15D lo siguiente
+C 0xB163 dentro de 48 cuadros
+L 0xB169 espera_la_palanca El tiempo no corre hasta que se mueve la palanca
+C 0xB16C una direccion
+C 0xB16E no
+C 0xB16F una de las cuatro melodias
+C 0xB175 del 8 al 11
+C 0xB17A ya manda el jugador
+C 0xB180 el reloj 0
+C 0xB184 deja el letrero y lleva el tiempo
+C 0xB18A en marcha
+C 0xB192 cada cuadro
+C 0xB19B el letrero se queda en "ACTIVISION"
+C 0xB19E el sonido 21
+B 0xB1A4 ===== ANDAR Y PASAR DE UNA VIGA A OTRA =====
+L 0xB1A4 intenta_pasar_de_lado A la casilla HL, si alli hay viga y el obrero cae en ella
+C 0xB1A7 nada, o el ascensor: no se puede
+C 0xB1A8 desde aqui, las vigas en marcha cuentan por donde estaran
+C 0xB1AC lo que tocaba, aparte
+C 0xB1B2 la casilla de destino
+C 0xB1B5 y que tocaria alli
+C 0xB1BC tumbada
+C 0xB1C1 de pie: tiene que tocarla
+C 0xB1C2 no
+C 0xB1C4 al llegar solo valdran arriba y abajo
+C 0xB1C9 siete cuadros
+C 0xB1CE pasa
+C 0xB1D1 tumbada: lo que hay que correrse
+C 0xB1D4 26 puntos o mas, no
+C 0xB1D8 pasa
+C 0xB1DB no pasa: todo como estaba
+L 0xB1E2 derecha El obrero quiere ir a la derecha
+C 0xB1E2 mira a la derecha
+C 0xB1EB en una de pie, a la de al lado
+C 0xB1ED en el principio
+C 0xB1F3 o entre las puntas
+C 0xB1F9 no: solo desde el final
+C 0xB1FE y con la viga parada alli
+C 0xB203 la casilla de la derecha
+C 0xB207 a diez cuadros
+C 0xB20F los pasos a la derecha
+C 0xB215 un punto
+L 0xB218 izquierda El obrero quiere ir a la izquierda
+C 0xB218 mira a la izquierda
+C 0xB221 en una de pie, a la de al lado
+C 0xB223 en el final
+C 0xB229 o entre las puntas
+C 0xB22F no: solo desde el principio
+C 0xB234 y con la viga parada alli
+C 0xB239 la casilla de la izquierda
+C 0xB23D a diez cuadros
+C 0xB245 los pasos a la izquierda
+C 0xB24B un punto
+L 0xB24E salta_a_la_otra El obrero empieza a pasar: dos puntos mas arriba, y se le lleva al sitio
+C 0xB250 pasando
+C 0xB257 un saltito
+C 0xB25D lo siguiente
+L 0xB262 pasando Reloj 5 mientras pasa: dos puntos de X y uno de Y por cuadro como mucho
+C 0xB262 la casilla de destino
+C 0xB265 lo que falta
+C 0xB268 su viga
+C 0xB26C en X
+C 0xB272 o en Y
+C 0xB273 nada: ha llegado
+C 0xB275 un punto en X
+L 0xB27D otro_punto_en_x Y otro mas, uno de cada dos cuadros
+L 0xB28C un_punto_en_y Y uno en Y; al volver, recoloca los sprites
+L 0xB294 ha_pasado Ya esta en la otra viga, o en el ascensor
+C 0xB298 la viga 0x18 es el ascensor
+C 0xB29A no
+C 0xB29C mirando arriba
+C 0xB2A2 el reloj 2
+C 0xB2A5 El obrero, dentro
+C 0xB2A7 a ras?
+C 0xB2AB no: a caer por el hueco
+C 0xB2B3 fuera del ascensor
+C 0xB2B5 ha acabado de pasar
+C 0xB2B9 el reloj del premio, enseguida
+C 0xB2BE el sonido 13
+C 0xB2C6 los dos puntos del saltito
+C 0xB2C8 otra vez manda el jugador
+C 0xB2D2 el edificio esta acabado
+C 0xB2D4 no
+C 0xB2D6 acabado
+B 0xB2DA ===== QUE TOCA EL OBRERO =====
+L 0xB2DA que_toca IY = la viga de la casilla HL; en +5 del reloj 5, por donde la pisa; en E15A y E15B, lo que falta para estar en ella
+C 0xB2DB nada que corregir en X
+C 0xB2DE ni en Y
+C 0xB2E5 la viga de esa casilla
+C 0xB2EA tumbada, de momento
+C 0xB2EE las de pie empiezan en la 0E
+C 0xB2FA de pie
+C 0xB300 diez bytes por viga
+C 0xB30B a la parte de las de pie
+C 0xB30E nada que mover
+C 0xB314 una pasarela
+C 0xB317 no
+C 0xB319 en ella no se para: cambia de piso
+C 0xB31D la Y, al centro de la viga
+C 0xB320 su X
+C 0xB326 donde estara
+C 0xB329 12 puntos mas alla: el centro de la primera casilla
+C 0xB32F la X del obrero
+C 0xB334 centro menos el obrero
+C 0xB336 lo ha pasado
+C 0xB33A aun no llega
+C 0xB33C justo en el principio
+C 0xB340 y encima del primer agujero
+C 0xB345 un solo agujero: cuenta como el final
+C 0xB34C lo que lo ha pasado
+C 0xB350 cinco puntos o mas
+C 0xB352 aun lo toca
+C 0xB356 entre las puntas
+C 0xB35B lo que falta
+C 0xB35C a la derecha
+C 0xB361 lejos
+C 0xB363 casi: se puede corregir
+C 0xB371 fuera
+C 0xB377 y sin tocar nada
+C 0xB37C el otro extremo
+C 0xB385 lo que mide
+C 0xB38B una pasarela
+C 0xB392 ocho puntos mas larga
+C 0xB399 el centro de la ultima casilla
+C 0xB3A3 El obrero menos centro
+C 0xB3A5 aun no llega
+C 0xB3A9 lo ha pasado
+C 0xB3AB justo en el final
+C 0xB3AF y encima del segundo agujero
+C 0xB3B4 entre las puntas
+C 0xB3BD a menos de cinco puntos
+C 0xB3BE toca el agujero
+C 0xB3C4 a la izquierda
+C 0xB3C9 lejos
+C 0xB3CB casi
+L 0xB3D9 que_toca_de_pie Lo mismo con una viga de pie, en Y
+C 0xB3D9 la X, al centro de la viga
+C 0xB3E2 su Y
+C 0xB3E8 donde estara
+C 0xB3EB ocho puntos mas alla
+C 0xB3F1 la Y del obrero
+C 0xB3F6 centro menos el obrero
+C 0xB3F8 lo ha pasado
+C 0xB3FC aun no llega
+C 0xB3FE justo en el principio
+C 0xB402 y encima del primer agujero
+C 0xB407 un solo agujero
+C 0xB412 cinco puntos o mas
+C 0xB414 aun lo toca
+C 0xB418 entre las puntas
+C 0xB41E hacia abajo
+C 0xB423 lejos
+C 0xB425 casi
+C 0xB433 fuera
+C 0xB439 y sin tocar nada
+C 0xB43E el otro extremo
+C 0xB447 16 puntos por casilla
+C 0xB452 el centro de la ultima
+C 0xB458 la Y del obrero
+C 0xB45E aun no llega
+C 0xB462 lo ha pasado
+C 0xB464 justo en el final
+C 0xB468 y encima del segundo agujero
+C 0xB46D entre las puntas
+C 0xB476 a menos de cinco puntos
+C 0xB477 toca el agujero
+C 0xB47D hacia arriba
+C 0xB482 lejos
+C 0xB484 casi
+L 0xB492 donde_estara HL = donde estara la viga dentro de los cuadros de E14D, si el obrero esta probando a pasar
+C 0xB497 fija
+C 0xB49D fija o atornillada
+C 0xB4A1 parada en una punta
+C 0xB4A3 los cuadros que tardara
+C 0xB4A7 lo que le queda por andar
+C 0xB4AB llega antes a la punta
+C 0xB4B0 solo eso
+C 0xB4B5 parada: lo que le queda de espera
+C 0xB4BD no echa a andar antes
+C 0xB4C0 hacia donde va
+C 0xB4C6 hacia atras
+L 0xB4CD centra_en_y En una tumbada, lo que falta para la fila de puntos de su centro
+C 0xB4CD su casilla
+C 0xB4D6 ocho puntos mas abajo
+C 0xB4D8 la Y del obrero
+C 0xB4DE ya esta
+C 0xB4E5 hacia abajo
+C 0xB4EE hacia arriba
+C 0xB4F7 nada que mover
+L 0xB501 no_hace_nada Para cuando no hay que corregir
+L 0xB502 centra_en_x En una de pie, lo que falta para la columna de puntos de su centro
+C 0xB502 su casilla
+C 0xB508 doce puntos mas alla
+C 0xB50D la X del obrero
+C 0xB513 ya esta
+C 0xB51A hacia la derecha
+C 0xB523 hacia la izquierda
+C 0xB52C nada que mover
+L 0xB536 abajo El obrero quiere ir hacia abajo
+C 0xB536 mira abajo
+C 0xB53A en que viga esta
+C 0xB53E en una tumbada, a la de debajo
+C 0xB540 en el principio
+C 0xB546 o entre las puntas
+C 0xB54C no: solo desde el final
+C 0xB551 y con la viga parada alli
+C 0xB556 la casilla de debajo
+C 0xB55D a siete cuadros
+C 0xB565 los pasos hacia abajo
+C 0xB56B un punto
+L 0xB56E arriba El obrero quiere ir hacia arriba
+C 0xB56E mira arriba
+C 0xB577 en una tumbada, a la de encima
+C 0xB579 en el final
+C 0xB57F o entre las puntas
+C 0xB585 no: solo desde el principio
+C 0xB58A y con la viga parada alli
+C 0xB58F la casilla de encima
+C 0xB598 a siete cuadros
+C 0xB5A0 los pasos hacia arriba
+C 0xB5A6 un punto
+L 0xB5A9 intenta_pasar_de_pie A la casilla HL, si esta en el mapa, hay viga y el obrero cae en ella
+C 0xB5AE lo que lleva desde el principio del mapa
+C 0xB5B2 fuera por abajo
+C 0xB5B9 nada
+C 0xB5BC el ascensor
+C 0xB5C0 siempre, a su casilla de la izquierda, este o no este
+C 0xB5C9 las vigas en marcha cuentan por donde estaran
+C 0xB5CD lo que tocaba, aparte
+C 0xB5D3 la casilla de destino
+C 0xB5D6 y que tocaria alli
+C 0xB5DD de pie
+C 0xB5E2 tumbada: tiene que tocarla
+C 0xB5E4 no
+C 0xB5E6 al llegar solo valdran izquierda y derecha
+C 0xB5EB siete cuadros
+C 0xB5F0 pasa
+C 0xB5F3 de pie: lo que hay que correrse
+C 0xB5F6 17 puntos o mas, no
+C 0xB5FA pasa
+C 0xB5FD no pasa: todo como estaba
+B 0xB604 ===== DAR VUELTAS AL TORNILLO =====
+L 0xB604 atornillando Reloj 5 mientras el obrero gira sobre el agujero
+C 0xB60A la viga lo lleva
+C 0xB610 uno de cada dos cuadros
+C 0xB613 una vuelta menos
+C 0xB616 acabado
+C 0xB61A cambia de lado
+C 0xB61F y de dibujo
+C 0xB622 hacia donde miraba
+C 0xB628 otra vez manda el jugador
+C 0xB62E el sonido 5
+L 0xB634 anda El paso siguiente de la animacion, cada tres cuadros
+C 0xB63A aun no toca
+C 0xB63C tres bytes por paso
+C 0xB644 la tabla de su sentido
+C 0xB649 FF: vuelta al primero
+C 0xB655 el sonido del paso
+C 0xB658 tres cuadros
+C 0xB65E y su dibujo
+B 0xB666 ===== CAER POR EL HUECO DEL ASCENSOR =====
+L 0xB666 cae_por_el_hueco Dos puntos por cuadro, hasta el techo del ascensor
+C 0xB669 donde esta el techo
+C 0xB66F ha llegado
+C 0xB671 cae
+C 0xB673 el edificio
+C 0xB678 sin acabar
+C 0xB67A acabado: el tiempo se para
+L 0xB67E en_el_techo Y sube con el
+C 0xB684 el reloj del obrero
+C 0xB687 parado hasta que llegue arriba
+C 0xB689 el del ascensor
+C 0xB68C en marcha, con el obrero dentro
+C 0xB68E a subir
+B 0xB6A2 ===== EL TORNILLO DE PREMIO =====
+L 0xB6A2 aguarda_a_que_se_aleje Reloj 4: el premio no se ensena hasta que el obrero esta lejos del tornillo
+C 0xB6A2 los premios que quedan en este edificio
+C 0xB6A6 ninguno
+C 0xB6A7 el piso del tornillo
+C 0xB6AE no es este
+C 0xB6B0 cada cinco cuadros
+C 0xB6B8 la X donde se puso
+C 0xB6BE a cuanto esta el obrero
+C 0xB6C3 24 puntos por lo menos
+C 0xB6C6 El obrero
+C 0xB6CB mas abajo de la linea 114, tampoco
+C 0xB6CD la Y donde se puso
+C 0xB6D0 a cuanto esta
+C 0xB6D5 32 por lo menos
+C 0xB6D8 y la viga, donde estaba
+C 0xB6DB no
+C 0xB6DD lo siguiente: que parpadee
+C 0xB6E3 192 cuentas
+C 0xB6E8 un premio menos en el edificio
+L 0xB6ED premio_a_la_vista Lo que dura el premio
+C 0xB6ED una cuenta menos
+C 0xB6F1 aun queda
+C 0xB6F3 los que faltan para la vida
+C 0xB6F9 la vida se ha escapado: otra vez cuatro
+C 0xB702 lo deja negro
+L 0xB705 otro_premio La suerte y el reloj 4, como al empezar
+C 0xB705 tres de 256
+C 0xB716 el piso del tornillo
+C 0xB71D no es este
+C 0xB71E cada cuatro cuadros
+C 0xB725 a medio paso: aun no lo coge
+C 0xB729 la viga que pisa el obrero
+C 0xB72D y la del tornillo
+C 0xB733 no es
+C 0xB738 un solo agujero: es ese
+C 0xB73C el agujero del tornillo
+C 0xB73F y el que pisa el obrero
+C 0xB743 lo ha cogido
+L 0xB745 parpadea_el_premio Un rato encendido y otro negro
+C 0xB748 cuenta de dos en dos
+C 0xB750 encendido: a negro
+C 0xB757 encendido
+C 0xB75B donde esta
+C 0xB75E los que faltan para la vida
+C 0xB764 el sonido 6
+C 0xB769 amarillo: dinero
+C 0xB76E el sonido 17
+C 0xB773 verde: una vida
+C 0xB776 a los colores del agujero
+L 0xB779 premio_en_negro Lo deja como un tornillo cualquiera
+C 0xB784 en otro piso no hay nada que pintar
+C 0xB785 negro
+L 0xB78D coge_el_premio Cinco tornillos de sueldo; tras cuatro premios, el quinto es una vida
+C 0xB78E El obrero se queda quieto
+C 0xB791 veinte cuadros
+C 0xB79B todavia no
+C 0xB79D otra vez cuatro
+C 0xB79F una vida mas
+C 0xB7A3 y se ve
+C 0xB7A6 el sonido 20
+C 0xB7AD uno menos para la vida
+C 0xB7AE cinco veces lo que vale un tornillo
+C 0xB7BD y se ve
+C 0xB7C0 el sonido 16
+C 0xB7C6 si esta atornillando,
+C 0xB7D1 el tornillo, negro
+L 0xB7D4 sigue_atornillada Sin acarreo, si la viga del premio esta donde estaba y con su tornillo
+C 0xB7D4 la viga
+C 0xB7D7 la punta en la que estaba
+C 0xB7DB se ha movido
+C 0xB7DE algun tornillo
+C 0xB7E2 el del premio
+C 0xB7EA ya no: se queda sin premio
+B 0xB7EC ===== EL DINERO =====
+L 0xB7EC pinta_sueldo Quien juega y lo que vale un tornillo
+C 0xB7EF el juego
+C 0xB7F3 sin reloj no hay dinero
+C 0xB7F4 arriba a la derecha
+C 0xB7FA dos cifras de dolares
+C 0xB7FC y los centavos
+L 0xB802 pinta_dinero Los cuatro bytes del marcador
+C 0xB806 sin reloj no hay dinero
+C 0xB807 arriba en el centro
+C 0xB80D seis cifras de dolares
+L 0xB815 suma_dinero Suma a DE, en BCD: H, los centavos; L, los dolares
+C 0xB816 los centavos
+C 0xB81A los dolares
+C 0xB81E no se lleva nada
+C 0xB821 las centenas de dolar, y lo que haga falta
+L 0xB829 resta_dinero Lo mismo, restando; B, hasta donde se puede pedir prestado
+C 0xB82A los centavos
+C 0xB82E los dolares
+C 0xB832 no hace falta pedir
+C 0xB838 las centenas
+L 0xB840 pinta_cantidad B cifras de HL, el punto y dos mas, con el dolar delante de la primera que no sea cero
+C 0xB840 aun no ha salido el dolar
+C 0xB845 el punto
+C 0xB849 los centavos
+L 0xB84B pinta_cifras B cifras BCD desde HL
+C 0xB84B la alta
+C 0xB857 la baja
+C 0xB85D el byte siguiente
+C 0xB85F quedan
+L 0xB863 pinta_cifra_de_dinero Una cifra; los ceros de delante, en blanco
+C 0xB863 ya ha salido el dolar
+C 0xB868 la primera que no es cero
+C 0xB86A en blanco
+C 0xB86F los caracteres del dinero van desde el 50
+C 0xB873 una menos
+C 0xB876 la ultima antes del punto
+C 0xB87B siempre lleva delante el dolar
+L 0xB882 pinta_dolar El dolar, y despues la cifra
+C 0xB886 ya ha salido
+L 0xB88A pinta_quien_juega Con dos jugadores, su numero arriba a la izquierda
+C 0xB88D uno solo
+C 0xB88F dos letras
+C 0xB89F y el numero
+C 0xB8A2 desde el 1
+B 0xB8A9 ===== LAS VIGAS DE UN PISO RECIEN MONTADO =====
+L 0xB8A9 pinta_vigas Las pinta diagonal a diagonal, con sus agujeros y sus tornillos
+C 0xB8A9 las tumbadas
+C 0xB8B0 con las pasarelas
+C 0xB8BA su sitio en la VRAM
+C 0xB8C0 tantas diagonales como puntos mide
+C 0xB8C4 en marcha, una mas
+C 0xB8CB hacia el final
+C 0xB8D4 un punto a la derecha
+C 0xB8DB una diagonal
+C 0xB8E3 una pasarela
+C 0xB8E6 no
+C 0xB8EE la de subir
+C 0xB8F2 la de bajar: donde tapar la raya segun lo que mide
+C 0xB90F la de subir: al final
+C 0xB91C fija: sin agujeros
+C 0xB922 la vuelta
+C 0xB92B los agujeros
+L 0xB93B tornillos_de_la_viga Y los colores de sus agujeros
+C 0xB941 el principio de su caracter
+C 0xB945 los colores
+C 0xB94F la viga siguiente
+C 0xB956 las de pie
+C 0xB962 su sitio
+C 0xB96B 16 puntos por casilla
+C 0xB975 la linea del caracter
+C 0xB979 fija: una raya menos
+C 0xB97F hacia el final
+C 0xB994 la linea siguiente
+C 0xB99A la fila de caracteres de abajo
+C 0xB9A2 llena
+C 0xB9A5 24 puntos
+C 0xB9AF fija: sin agujeros
+C 0xB9B5 la vuelta
+C 0xB9BF los agujeros
+L 0xB9C5 tornillos_de_la_de_pie Y los colores de los suyos
+C 0xB9CB el principio de su caracter
+C 0xB9CF los colores
+C 0xB9D9 la viga siguiente
+B 0xB9E2 ===== LOS SONIDOS =====
+L 0xB9E2 calla_y_pinta Todo callado, al irse el ascensor
+C 0xB9E2 el sonido 0
+L 0xB9E6 pon_sonido_a El sonido A, de 0 a 21: hasta tres voces
+C 0xB9E8 los que no existen, callados
+C 0xB9EC su rutina
+C 0xB9F5 a ella
+D 0xB9F6 0xBA22 rutinas_de_sonido Una por sonido, del 0 al 21
+F 0xB9F6 w6
+L 0xBA22 sonido_0 Todo callado: prepara las cinco zonas
+C 0xBA22 la tabla de melodias
+C 0xBA25 cinco zonas
+D 0xBA2A 0xBAD2 melodias Para cada una de las 42: sus datos y su zona de RAM
+F 0xBA2A w4
+L 0xBAFE sonido_atornillar Sonido 1: al poner un tornillo
+C 0xBAFE la primera voz: melodia 2
+C 0xBB03 la segunda: melodia 3
+L 0xBAF3 sonido_desatornillar Sonido 2: al quitarlo
+C 0xBAF3 la primera voz: melodia 4
+C 0xBAF8 la segunda: melodia 9
+L 0xBB33 sonido_llegada Sonido 3: mientras llega el obrero y cuando se va en el ascensor
+C 0xBB33 la primera voz: melodia 12
+C 0xBB38 la segunda: melodia 13
+C 0xBB3D la tercera: melodia 14
+L 0xBB53 sonido_fin_del_tiempo Sonido 4: al llegar el reloj a cero
+C 0xBB53 la primera voz: melodia 18
+C 0xBB58 la segunda: melodia 19
+C 0xBB5D la tercera: melodia 20
+L 0xBB2D sonido_fin_de_las_vueltas Sonido 5: al acabar de girar
+C 0xBB2D una voz: melodia 11
+L 0xBB21 sonido_premio_dinero Sonido 6: mientras parpadea en amarillo
+C 0xBB21 una voz: melodia 7
+L 0xBB09 sonido_cobrar_segundos Sonido 7: por cada segundo que se cobra
+C 0xBB09 una voz: melodia 5
+L 0xBB63 sonido_musica_1 Sonido 8: la primera de las cuatro musicas de fondo; se turnan cada medio minuto
+C 0xBB63 la primera voz: melodia 28
+C 0xBB68 la segunda: melodia 29
+C 0xBB6D la tercera: melodia 30
+L 0xBB73 sonido_musica_2 Sonido 9: la segunda musica
+C 0xBB73 la primera voz: melodia 31
+C 0xBB78 la segunda: melodia 32
+C 0xBB7D la tercera: melodia 34
+L 0xBB83 sonido_musica_3 Sonido 10: la tercera
+C 0xBB83 la primera voz: melodia 25
+C 0xBB88 la segunda: melodia 26
+C 0xBB8D la tercera: melodia 27
+L 0xBB93 sonido_musica_4 Sonido 11: la cuarta
+C 0xBB93 la primera voz: melodia 22
+C 0xBB98 la segunda: melodia 23
+C 0xBB9D la tercera: melodia 24
+L 0xBB0F sonido_cambio_de_viga Sonido 13: al caer en otra viga
+C 0xBB0F una voz: melodia 8
+L 0xBB27 sonido_paso Sonido 14: al andar
+C 0xBB27 una voz: melodia 10
+L 0xBB43 sonido_aviso Sonido 15: antes de poder moverse
+C 0xBB43 la primera voz: melodia 21
+C 0xBB48 la segunda: melodia 15
+C 0xBB4D la tercera: melodia 16
+L 0xBBA9 sonido_premio_cogido Sonido 16: un premio de dinero
+C 0xBBA9 la primera voz: melodia 17
+C 0xBBAE la segunda: melodia 35
+L 0xBBA3 sonido_premio_vida Sonido 17: mientras parpadea en verde
+C 0xBBA3 una voz: melodia 36
+L 0xBAE3 sonido_hundirse Sonido 18: mientras el obrero se hunde
+C 0xBAE3 la primera voz: melodia 40
+C 0xBAE8 la segunda: melodia 37
+C 0xBAED la tercera: melodia 38
+L 0xBAD3 sonido_volver_a_salir Sonido 19: mientras vuelve a salir
+C 0xBAD3 la primera voz: melodia 39
+C 0xBAD8 la segunda: melodia 41
+C 0xBADD la tercera: melodia 42
+L 0xBB15 sonido_vida_ganada Sonido 20: una vida mas
+C 0xBB15 una voz: melodia 6
+L 0xBB1B sonido_reloj_en_marcha Sonido 21: al arrancar el tiempo y al acabar un piso o el edificio
+C 0xBB1B una voz: melodia 33
+D 0xBAD2 0xBAD3 melodia_vacia Solo "fin": la usan la 1, la 21 y la 30. La entrada 12 de la tabla de sonidos apunta aqui, y nadie pide el sonido 12
+D 0xBBB4 0xBBC7 melodia_5 Sonido 7, voz 1 de 1
+F 0xBBB4 6,6,6,1
+D 0xBBC7 0xBBD6 melodia_8 Sonido 13, voz 1 de 1
+F 0xBBC7 4,1,4,1,4,1
+D 0xBBD6 0xBBE9 melodia_18 Sonido 4, voz 1 de 3
+F 0xBBD6 6,4,8,1
+D 0xBBE9 0xBBFC melodia_19 Sonido 4, voz 2 de 3
+F 0xBBE9 6,4,8,1
+D 0xBBFC 0xBC0F melodia_20 Sonido 4, voz 3 de 3
+F 0xBBFC 6,4,8,1
+D 0xBC0F 0xBC24 melodia_12 Sonido 3, voz 1 de 3; vuelve a empezar
+F 0xBC0F 4,1,4,1,4,1,4,1,1
+D 0xBC24 0xBC2B melodia_13 Sonido 3, voz 2 de 3
+F 0xBC24 6,1
+D 0xBC2B 0xBC32 melodia_14 Sonido 3, voz 3 de 3
+F 0xBC2B 6,1
+D 0xBC32 0xBC3F melodia_36 Sonido 17, voz 1 de 1
+F 0xBC32 4,4,4,1
+D 0xBC3F 0xBC62 melodia_6 Sonido 20, voz 1 de 1
+F 0xBC3F 4,1,4,1,4,1,4,1,4,1,4,1,4,1
+D 0xBC62 0xBC69 melodia_33 Sonido 21, voz 1 de 1
+F 0xBC62 6,1
+D 0xBC69 0xBC72 melodia_2 Sonido 1, voz 1 de 2
+F 0xBC69 8,1
+D 0xBC72 0xBC7B melodia_3 Sonido 1, voz 2 de 2
+F 0xBC72 8,1
+D 0xBC7B 0xBC84 melodia_9 Sonido 2, voz 2 de 2
+F 0xBC7B 8,1
+D 0xBC84 0xBC8D melodia_4 Sonido 2, voz 1 de 2
+F 0xBC84 8,1
+D 0xBC8D 0xBC94 melodia_11 Sonido 5, voz 1 de 1
+F 0xBC8D 6,1
+D 0xBC94 0xBC9B melodia_10 Sonido 14, voz 1 de 1
+F 0xBC94 6,1
+D 0xBC9B 0xBCC6 melodia_28 Sonido 8, voz 1 de 3; vuelve a empezar
+F 0xBC9B 4,1,1,4,1,4,1,4,1,4,1,4,1,4,1,1,4,1,1
+D 0xBCC6 0xBCFC melodia_29 Sonido 8, voz 2 de 3; vuelve a empezar
+F 0xBCC6 1,6,4,1,6,4,4,1,4,1,4,1,4,1,1,6,4,1
+D 0xBCFC 0xBD95 melodia_31 Sonido 9, voz 1 de 3; vuelve a empezar
+F 0xBCFC 4,1,1,6,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,6,1,4,1,6,1,4,1,6,1,4,1,6,1,6,1,6,1,6,1,1
+D 0xBD95 0xBDA1 melodia_32 Sonido 9, voz 2 de 3; vuelve a empezar
+F 0xBD95 4,1,4,1,1,1
+D 0xBDA1 0xBE03 melodia_34 Sonido 9, voz 3 de 3; vuelve a empezar
+F 0xBDA1 1,1,1,1,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,4,1,1,4,4,1,6,6,6,6,6,6,1,1,1,1,1,1,1
+D 0xBE03 0xBE16 melodia_25 Sonido 10, voz 1 de 3; vuelve a empezar
+F 0xBE03 4,6,1,6,1,1
+D 0xBE16 0xBE83 melodia_26 Sonido 10, voz 2 de 3; vuelve a empezar
+F 0xBE16 4,4,1,4,1,4,1,4,1,4,1,4,1,4,4,1,4,1,4,1,4,1,4,4,1,4,4,1,4,1,4,4,1,4,4,1,4,1,4,1
+D 0xBE83 0xBEF6 melodia_27 Sonido 10, voz 3 de 3; vuelve a empezar
+F 0xBE83 4,4,1,4,1,4,1,4,1,4,4,1,4,1,4,1,4,1,4,4,1,8,4,1,4,1,8,4,1,8,4,1,4,1,8,1
+D 0xBEF6 0xBF14 melodia_22 Sonido 11, voz 1 de 3; vuelve a empezar
+F 0xBEF6 4,1,6,1,4,1,6,1,4,1,1
+D 0xBF14 0xBF42 melodia_23 Sonido 11, voz 2 de 3; vuelve a empezar
+F 0xBF14 6,1,4,1,4,1,4,1,1,4,1,1,1,4,1,1,4,1,4,1
+D 0xBF42 0xBF73 melodia_24 Sonido 11, voz 3 de 3; vuelve a empezar
+F 0xBF42 4,4,4,4,4,1,6,1,6,1,6,1,6,1
+D 0xBF73 0xBF7C melodia_40 Sonido 18, voz 1 de 3; vuelve a empezar
+F 0xBF73 8,1
+D 0xBF7C 0xBF85 melodia_37 Sonido 18, voz 2 de 3; vuelve a empezar
+F 0xBF7C 8,1
+D 0xBF85 0xBF8E melodia_38 Sonido 18, voz 3 de 3
+F 0xBF85 8,1
+D 0xBF8E 0xBF97 melodia_39 Sonido 19, voz 1 de 3; vuelve a empezar
+F 0xBF8E 8,1
+D 0xBF97 0xBFA0 melodia_41 Sonido 19, voz 2 de 3; vuelve a empezar
+F 0xBF97 8,1
+D 0xBFA0 0xBFA9 melodia_42 Sonido 19, voz 3 de 3
+F 0xBFA0 8,1
+D 0xBFA9 0xBFB7 melodia_7 Sonido 6, voz 1 de 1
+F 0xBFA9 6,1,6,1
+D 0xBFB7 0xBFC4 melodia_17 Sonido 16, voz 1 de 2
+F 0xBFB7 6,6,1
+D 0xBFC4 0xBFD1 melodia_35 Sonido 16, voz 2 de 2
+F 0xBFC4 6,6,1
+D 0xBFD1 0xBFE6 melodia_15 Sonido 15, voz 2 de 3
+F 0xBFD1 6,1,6,1,6,1
+D 0xBFE6 0xBFFF melodia_16 Sonido 15, voz 3 de 3
+F 0xBFE6 6,1,6,1,6,4,1
+D 0xBFFF 0xC000 ultimo_byte Un cero, detras de la ultima melodia
+C 0x8645 guarda los registros que usa el cuadro
+C 0x864D y el juego de repuesto
+C 0x865A no: un cuadro corriente
+C 0x865C la peticion, atendida
+C 0x8661 y a acabar el cuadro
+C 0x8668 pisa suelo corriente
+C 0x866A ya esta apuntado
+C 0x8679 a la izquierda del todo: un piso menos
+C 0x867B en medio de la pasarela: nada
+C 0x86A2 guarda este piso y monta el otro
+C 0x86A7 adonde volvera
+C 0x86AE de momento, siempre 0x86E4
+C 0x86C1 y sigue
+C 0x86D2 los registros, como estaban
+C 0x86DB ya puede entrar otra interrupcion
+C 0x8E6F dos bytes por casilla
+C 0x8E79 la pagina
+C 0x8E7A mas la del tercio
+C 0x8E7C en HL
+C 0x8E7E fila y columna
+C 0x8E8B 24 puntos
+C 0x8E8C por cada columna
+C 0x8E92 la tabla
+C 0xA023 la longitud y el sitio, a salvo
+C 0xA02A una linea mas arriba
+C 0xA02B y un punto a la derecha
+C 0xA02C y un punto mas larga
+C 0xA02F la ultima, igual de larga
+C 0xA045 una linea mas abajo
+C 0xA046 y un punto mas corta
+C 0xA734 el sitio de la viga
+C 0xA735 un punto antes
+C 0xA73A otra vez a la pila
+C 0xA795 una casilla mas
+C 0xA79D y su linea dentro del caracter
+C 0xA7A0 la ultima: cambia de fila
+C 0xA830 una casilla mas
+C 0xA838 y su linea dentro del caracter
+C 0xA83B la ultima: cambia de fila
+C 0xB280 el otro cuadro
+C 0xB284 adonde volvera
+C 0x876B el mando del segundo
+C 0x9FB6 ocho bytes por columna
+C 0x9FBA X
+C 0x9FC4 empieza vacia
+C 0x9FC6 un punto menos
+C 0x9FD0 lo que queda, a salvo
+C 0x9FDC el mismo sitio, para escribir
+C 0x9FE4 justo en el borde: se acabo
+C 0x9FF5 entra el punto por la izquierda
+C 0xA00B el mismo sitio, para escribir
+C 0xA011 el caracter siguiente
+C 0x8F97 las decenas de cada uno
+C 0x8F9C ningun minuto todavia
+C 0x8F9E a cero esta: B no se usa
+C 0x8FA3 un minuto mas
+C 0x8FA8 a su sitio
+C 0x8FAC y a su sitio
+C 0xA66E el punto del borde, en C
+C 0xA67A el punto del borde
+C 0xA681 y ahora el otro
+C 0xA684 el punto del borde
+C 0xA68E al caracter donde acaba
+C 0xA697 el punto del borde
+C 0xA69E y los agujeros
+C 0xA6A1 el punto del borde
+C 0xA6B1 el sitio de la viga
+C 0xA6B8 y otra vez
+C 0xA6C2 a la ultima casilla
+C 0x9210 donde estan sus dibujos en la VRAM
+C 0x921A el segundo byte de la planta
+C 0x9224 una vuelta por casilla
+C 0x9242 desde cero
+C 0x9244 una vuelta por casilla
+C 0x811C el numero de sonido
+C 0x8120 y sigue en la pila
+C 0x8122 la direccion de la rutina
+C 0x8123 se queda en la zona
+C 0x812E el numero, a AF
+C 0x8130 la rutina, a IY
+C 0x8132 donde volvera
+C 0x8136 a la rutina
+L 0x8138 vuelve_rutina_sonido Vuelta de la rutina propia: salta siete bytes mas alla de donde empezaba
+C 0x813C siete bytes despues
+C 0x813E y al volver, a cerrar la nota
+C 0x8145 los dos bits bajos: la clase de nota
+C 0x8148 clase 0: nota lisa
+C 0x8150 la orden siguiente, cuatro bytes despues
+C 0x8156 el ultimo byte de la nota
+C 0x8157 a +5 de la zona
+C 0x815D tres bytes, de atras adelante
+C 0x8162 sin cambio de tono
+C 0x8166 ni de volumen
+C 0x816C clase 1: cambia de tono
+C 0x8175 la orden siguiente, seis bytes despues
+C 0x817C a +7 de la zona
+C 0x8180 cinco bytes: periodo, atenuacion, duracion, pasos y salto
+C 0x8185 sin cambio de volumen
+C 0x818B clase 2: cambia de volumen
+C 0x8194 el canal
+C 0x8196 canal 0: sin periodo, un byte menos
+C 0x819B la orden siguiente
+C 0x81A1 a +9 de la zona
+C 0x81A7 los dos bytes del volumen
+C 0x81AC sin cambio de tono
+C 0x81B1 y los tres de la nota
+C 0x81BB clase 3: las dos cosas, ocho bytes
+C 0x81C7 a +9 de la zona
+C 0x81D1 siete bytes seguidos
+L 0x81D3 cierra_nota Escribe en la zona el numero y el canal
+C 0x81D6 el numero
+C 0x81D8 FF: se queda vacia
+C 0x81DC numero 4: una rutina propia
+C 0x81E0 se guarda como 3E
+C 0x81E2 el canal
+C 0x81E7 las dos cosas en +0
+L 0x81EA zona_mas_de DE = la zona IX mas DE
+C 0x81EE IY = IX + DE
+B 0x81F4 ===== UN CUADRO DE SONIDO =====
+L 0x81F4 mueve_sonidos Un cuadro de sonido: hace correr las notas de todas las zonas
+C 0x81F6 la primera zona
+C 0x81FB un 0: no hay mas
+C 0x81FE y al PSG
+C 0x8206 la siguiente, diez bytes despues
+L 0x820C mueve_una_zona Un cuadro de una zona
+C 0x820C que suena aqui
+C 0x820F FF: nada
+C 0x8212 3E: una rutina propia
+C 0x821A a su segunda entrada, siete bytes despues
+C 0x821C el volumen
+C 0x821F el tono y la duracion
+C 0x8222 la nota no se ha acabado
+C 0x8226 se ha acabado: la siguiente
+C 0x822E el mismo canal que antes
+C 0x8230 si no, se reparten otra vez
+L 0x8233 mueve_tono Descuenta la duracion; si la nota cambia de tono, le suma el paso
+C 0x8233 el salto de tono
+C 0x8238 lo tiene
+C 0x823A un cuadro menos
+C 0x823E cero: se acabo la nota
+C 0x824A los cuadros de este paso
+C 0x824E aun no toca
+C 0x8250 toca: recarga
+C 0x8254 un paso menos
+C 0x8256 cero: se acabo la nota
+C 0x825A el salto
+C 0x825D sumado al periodo
+C 0x8261 el periodo se queda en diez bits
+C 0x8263 NZ: la nota sigue
+L 0x8266 mueve_volumen Si la nota cambia de volumen, le suma el paso a la atenuacion
+C 0x826B no cambia
+C 0x8273 los cuadros de este paso
+C 0x8277 aun no toca
+C 0x8279 recarga
+C 0x827D un paso menos
+C 0x8280 era el ultimo
+C 0x8283 lo que sube cada vez
+C 0x828A la atenuacion
+C 0x828D sumada
+C 0x8290 el periodo, sin tocar
+C 0x8298 ya no cambia mas
+L 0x829B escribe_volumen La atenuacion de la nota pasa a volumen del PSG: 15 - atenuacion - 2
+C 0x82A2 la atenuacion
+C 0x82A4 0 era lo mas fuerte: le da la vuelta
+C 0x82A6 y baja dos
+C 0x82AA sin pasar de silencio
+C 0x82AD el registro 8, 9 o 10
+C 0x82B2 el volumen
+L 0x82B5 escribe_periodo El periodo de la nota al PSG, tal cual
+C 0x82B8 el canal 0 no tiene tono
+C 0x82B9 dos registros por canal
+C 0x82BD la parte baja
+C 0x82C6 la parte alta, dos bits
+L 0x82CE escribe_canal Un canal del PSG con la zona que manda en el
+C 0x82D1 FF: nadie
+C 0x82D2 si hay alguien, a sonar
+C 0x82DB nadie: volumen cero
+C 0x82DE volumen
+C 0x82E1 y tono
+L 0x82E5 baja_medio Resta uno a los cuatro bits bajos de (HL)
+C 0x82E7 los cuatro bits bajos, a A
+C 0x82E9 uno menos, y los indicadores a la pila
+C 0x82EC los devuelve
+D 0x82F0 0x82FB sin_uso_82f0 Lo mismo con los cuatro bits altos (3E 00 ED 6F D6 01 F5 ED 67 F1 C9): ninguna rutina la llama
+L 0x82FB recarga_medio Copia los cuatro bits altos de (HL) en los bajos
+C 0x82FC los altos
+C 0x8303 repetidos abajo
+L 0x8306 suma_con_signo Suma A, con signo, a los dos bytes de (HL)
+C 0x8306 positivo: 00 arriba
+C 0x830C negativo: FF
+C 0x830E la parte baja
+C 0x8312 y la alta con lo que se lleva
+L 0x8316 zona_del_sonido IX = la zona de RAM del sonido B; HL = su entrada
+C 0x8316 la tabla de sonidos
+C 0x8319 empieza en el numero 1
+C 0x831E cuatro bytes por sonido
+C 0x8323 su zona
+C 0x8327 a IX
+L 0x832A numero_o_rutina A = el numero de sonido; si es una rutina propia, HL = su direccion
+C 0x832D FF: vacia
+C 0x8332 3E: rutina propia
+C 0x8339 su direccion esta en +1 y +2
+L 0x833E escribe_psg Los tres tonos al PSG
+C 0x833E canal A del PSG
+C 0x8340 la zona que manda
+C 0x8347 canal B
+C 0x8350 canal C
+L 0x835A empieza_sonido HL = la tabla de sonidos, B = cuantas zonas: todas paradas
+C 0x835A la tabla
+C 0x835F detras del puntero a los datos, el de la primera zona
+C 0x8362 zonas de diez bytes
+C 0x8366 FF: vacia
+C 0x836B y un 0 detras de la ultima
+C 0x836F nadie lee E02A
+L 0x8372 canales_libres Los cuatro canales apuntan a un FF: nadie suena
+C 0x8372 el FF de 0x839F
+C 0x8375 el canal 0 no llega nunca al PSG
+L 0x8381 calla Los tres volumenes a cero y solo tonos
+C 0x8381 registro 7
+C 0x8385 tres tonos, sin ruido, y los dos puertos del PSG como toca
+C 0x8389 volumen A
+C 0x838D a cero
+C 0x8390 volumen B
+C 0x8397 volumen C
+D 0x839F 0x83A0 ff_de_nadie El FF de los canales libres
+L 0x83A0 azar Un numero al azar de 16 bits en 0xE3C8; A = los ocho bajos
+C 0x83A0 el de antes
+C 0x83A3 mezcla dos bits
+C 0x83A7 y desplaza los 16
+C 0x83AC devuelve la parte baja
+B 0x83AE ===== MANDOS Y TECLADO =====
+L 0x83AE lee_mando El mando B (1 o 2): C = direcciones y botones, A = tecla de funcion
+C 0x83AF los datos del segundo
+C 0x83B4 lo que se escribe en el puerto B para leer ese mando
+C 0x83B6 es el segundo
+C 0x83B8 los del primero
+C 0x83BE registro 15
+C 0x83C5 registro 14
+C 0x83C9 lee el mando
+C 0x83CB seis bits, a cero lo apretado
+C 0x83CF nada apretado
+C 0x83D1 este mando se usa: el teclado ya no cuenta para el
+C 0x83D7 si ya se ha tocado el mando
+C 0x83DB se deja el teclado
+C 0x83DD fila 8: cursores y espacio
+C 0x83E3 los cursores, a los cuatro bits bajos
+C 0x83E8 empieza con todo suelto y el espacio en su sitio
+C 0x83EA abajo
+C 0x83F0 arriba
+C 0x83F6 izquierda
+C 0x83FC el bit 4, el primer boton
+C 0x8400 el boton cuenta hasta dos cuadros despues de soltarlo
+C 0x8404 apretado
+C 0x840F suelto
+C 0x8413 el segundo boton, igual
+C 0x842A las cuatro direcciones
+C 0x842C a uno lo apretado
+C 0x842E ninguna
+C 0x8430 la direccion tambien aguanta dos cuadros
+C 0x843A se cambian de orden: arriba, derecha, abajo, izquierda
+C 0x8441 derecha
+C 0x8443 izquierda
+C 0x8449 abajo
+C 0x8454 suelta: solo cuando se acaba la espera
+C 0x845A CTRL, sin apretar
+C 0x845D fila 6: F1, F2, F3 y CTRL
+C 0x8463 a uno lo apretado
+C 0x8465 nada
+C 0x8467 la tecla de numero mas alto
+C 0x846A CTRL
+C 0x846E se apunta
+C 0x8471 F1 es la 5
+C 0x8475 F1, F2, F3: 1, 2, 3
+C 0x8479 fila 7
+C 0x8481 solo ESC y STOP
+C 0x8485 cual
+C 0x8488 STOP: 4
+C 0x848C ESC: 0C
+C 0x848E la tecla tambien aguanta unos cuadros
+C 0x8497 al soltarla, seis cuadros mas
+C 0x849A y vuelve a "ninguna"
+C 0x849D lo que devuelve
+C 0x84A3 la tecla
+C 0x84A6 nada de nada
+C 0x84A8 algo hay: el reloj de la hora sin tocar nada, a cero
+L 0x84B0 bit_mas_alto A = el numero del bit mas alto que este a uno, o FF
+C 0x84B0 del 7 al 0
+C 0x84B2 a la izquierda, hasta que salga un uno
+C 0x84B8 B va uno por encima
+L 0x84BA lee_jugador El mando y las teclas del jugador al que le toca
+C 0x84BA a quien le toca
+C 0x84BE su mando
+C 0x84C2 sin tecla
+C 0x84C5 0F: ninguna
+C 0x84C8 el segundo boton
+C 0x84CA no
+C 0x84CC cualquiera de los dos botones: bit 6
+C 0x84CE a quien le toca
+C 0x84D5 la tecla del primero
+C 0x84D9 y su mando
+C 0x84DD la tecla del segundo
+C 0x84E1 y su mando
+L 0x84E5 lee_estado_vdp El estado del VDP: apaga el aviso de la interrupcion
+L 0x84E8 escribe_registro El registro B del VDP con el valor C
+C 0x84E8 el valor
+C 0x84EC el registro
+C 0x84F0 el 0 y el 1 tienen copia en la RAM
+C 0x84F7 los demas, no
+C 0x84F8 la copia del registro 1
+L 0x84FC guarda_registro_0 La copia del registro 0
+B 0x8501 ===== LA PREPARACION Y EL BUCLE SIN FIN =====
+L 0x8501 prepara Borra la RAM, despliega los dibujos y deja la presentacion en marcha
+C 0x8501 callado
+C 0x8504 pantalla apagada mientras se monta
+C 0x850A la RAM del juego
+C 0x850D suma lo que hubiera: semilla para el azar
+C 0x850E a cero
+C 0x8511 hasta 0xE3FF
+C 0x8516 la semilla con lo que habia en la RAM
+C 0x8522 toda la VRAM a cero
+C 0x8525 los registros
+C 0x8528 y el registro R a la semilla
+C 0x852D los dibujos del obrero y los tornillos
+C 0x8536 las cifras grandes del reloj
+C 0x853F las letras de los menus y el borde de las vidas
+C 0x8548 el letrero de abajo
+C 0x8551 la copia a la pantalla de cada cuadro
+C 0x8557 la pantalla fija
+C 0x855A estado: presentacion, sin partida
+C 0x855C monta el primer nivel, vacio
+C 0x855F y en silencio
+C 0x8562 el reloj 1: espera cuantos jugadores
+C 0x8568 "PLAYERS 1-2": donde
+C 0x856B sus dibujos
+C 0x856E seis letras
+C 0x8573 el 1
+C 0x857E y el 2
+C 0x8589 el reloj de la partida, a cero
+C 0x858F y se pinta
+L 0x8592 bucle Fuera de la interrupcion solo se mira si las vigas estan en su sitio
+C 0x8593 da vueltas al azar
+C 0x8596 C: bit 0, todas atornilladas; bit 1, todas donde dice el plano
+C 0x8599 el estado de cada piso
+C 0x859C este piso
+C 0x85A3 se apunta
+C 0x85A4 solo el bit 0
+C 0x85A6 a E137: este piso, atornillado
+C 0x85AF todos los pisos
+C 0x85B7 el bit 1 de todos a la vez
+C 0x85B9 basta un piso mal
+C 0x85BD el edificio entero
+C 0x85C0 al bit 1 de E137
+L 0x85CB calla_melodias El sonido 0: todo parado
+L 0x85CC pon_sonido Pone el sonido A, sin tocar los registros
+C 0x85D3 segun la tabla 0xB9F6
+L 0x85DE cambia_rutina El reloj IX pasa a otra rutina, HL
+C 0x85DE su direccion esta en +3 y +4
+L 0x85E5 teclas_de_juego ESC, pausa; STOP, sonido si o no; CTRL+STOP, vuelta a empezar; y el boton cuando ya se acabo la partida
+C 0x85E8 en la presentacion
+C 0x85EA no
+C 0x85EB la partida se ha acabado
+C 0x85F1 el boton
+C 0x85F6 a empezar de cero
+C 0x85F9 la tecla nueva
+C 0x85FF hasta que se suelte no cuenta otra
+C 0x8601 ESC: pausa
+C 0x8605 STOP
+C 0x8608 con CTRL
+C 0x860C a empezar de cero
+C 0x860F STOP solo: el sonido, si estaba, se calla; si no, vuelve
+L 0x8618 pausa Con ESC, o tras una hora sin tocar el mando: pantalla a oscuras y callado hasta que se pulse F1, F2, F3, STOP o ESC
+C 0x8618 registro 1: pantalla apagada y sin interrupciones
+C 0x8621 mira las teclas
+C 0x8627 ninguna: la proxima cuenta
+C 0x862B sigue apretada la de antes
+C 0x8637 enciende la pantalla
+C 0x8641 ya se ha soltado
+B 0x8645 ===== CADA CUADRO, DENTRO DE LA INTERRUPCION =====
+L 0x8645 cuadro Un cuadro: relojes, sonido, mando y sprites
+C 0x864F apaga el aviso del VDP
+C 0x8652 nadie mira E3C5
+C 0x8658 toca cambiar de jugador o de edificio
+C 0x865E se monta otro edificio
+C 0x8666 El obrero esta en una pasarela
+C 0x866E a medio paso entre dos vigas: espera
+C 0x8670 la X del obrero
+C 0x8673 por la derecha
+C 0x8677 por la izquierda
+C 0x8680 un piso mas
+C 0x8684 al montarlo, entra por la otra punta
+C 0x8686 nueve casillas menos
+C 0x8690 guarda este piso y monta el otro
+C 0x8695 un piso menos
+C 0x869E nueve casillas mas
+C 0x86AB la copia a la pantalla
+C 0x86AF el mando, a E113
+C 0x86B2 los relojes
+C 0x86B5 el sonido, quitado con STOP
+C 0x86BB las notas
+C 0x86BE y al PSG
+C 0x86C3 callado
+C 0x86C6 lee el mando para el cuadro siguiente
+C 0x86C9 coloca al obrero
+C 0x86CC el reloj de la hora sin tocar nada
+C 0x86CF pausa, sonido y el final
+C 0x86DE la copia a la pantalla tiene que hacer
+L 0x86E4 copia_a_la_pantalla El dibujo del obrero y los sprites
+C 0x86E8 no hay nada nuevo
+C 0x86ED el dibujo que toca
+C 0x86F1 el sentido en que mira
+C 0x86F7 su primera fila de la tabla de dibujos
+C 0x8701 lleva al sitio de ese lado
+C 0x8707 16 mas alla
+C 0x8709 y 128 bytes
+C 0x8713 El obrero se hunde
+C 0x8717 los veinte sprites
+L 0x8719 copia_sprites Los atributos a 0x1B00 y los registros del juego
+C 0x8724 los ocho registros
+C 0x8727 SCREEN 2
+C 0x872D colores: una tabla por tercio
+C 0x8733 dibujos: tambien
+C 0x8739 pantalla encendida, sprites de 16 x 16 y con interrupciones
+C 0x8740 los doce que lo tapan, delante del obrero: el VDP solo pinta cuatro por linea
+C 0x874D los ocho del obrero, detras
+B 0x8758 ===== EL MANDO DEL JUGADOR Y EL RELOJ DE LA HORA =====
+L 0x8758 coge_mando El mando de quien juega, a E113
+C 0x875C el segundo
+C 0x8761 E3F0 y E3F1 no los escribe nadie
+C 0x8767 en la forma de E113
+L 0x8778 hay_mando Mira si se mueve la palanca o los cursores
+C 0x877B las cuatro direcciones
+C 0x877D nada
+L 0x877F reloj_de_la_hora 60 x 60 x 60 cuadros por delante
+C 0x877F los tres contadores a 60
+L 0x8789 una_hora_menos Descuenta un cuadro de los 216.000
+C 0x878E un cuadro
+C 0x8790 a cero: recarga
+C 0x8792 y pasa al siguiente
+C 0x8795 los tres a cero: una hora a 60 Hz
+B 0x8798 ===== LOS DOS DESCOMPRESORES =====
+B 0x8798 Ordenes de un byte: bits 0-5, cuantos (0, fin); bit 7, saltar ese hueco; bit 6, tantos bytes tal cual; sin ninguno, repetir uno.
+L 0x8798 despliega_en_ram Despliega en la RAM DE los datos de HL
+C 0x8799 cuantos
+C 0x879B fin
+C 0x879D bit 7: dejar un hueco
+C 0x87A1 bit 6: bytes tal cual
+C 0x87A3 el byte
+C 0x87A7 el mismo, B veces
+C 0x87AD uno detras de otro
+C 0x87B5 salta el hueco: queda lo que hubiera
+B 0x87BC ===== SEIS RELOJES DE CINCO BYTES (E15C) =====
+B 0x87BC +0 bit 0, en marcha (los demas bits, de su rutina); +1 cada cuantos cuadros; +2 cuantos faltan; +3/+4 la rutina, con IX = el reloj.
+B 0x87BC 0: el tiempo y el letrero; 1: las vigas; 2: el ascensor; 3: la luz del plano; 4: el tornillo de premio; 5: el obrero.
+L 0x87BC mueve_relojes Un cuadro de cada reloj; al que le toca, su rutina
+C 0x87BC cuantos relojes: dos en la presentacion, seis jugando
+C 0x87C2 ninguno
+C 0x87C3 la tabla de sus sitios
+C 0x87CB IX = el reloj
+C 0x87CF un cuadro menos
+C 0x87D2 aun no
+C 0x87D7 recarga
+C 0x87DA en marcha
+C 0x87DE parado
+C 0x87E3 HL = su rutina
+C 0x87E6 y al volver, aqui
+B 0x87F0 ===== EL LETRERO DE ABAJO =====
+L 0x87F0 rueda_el_letrero De "Copyright 1985" a "ACTIVISION", corriendo una linea por paso; y vuelta a empezar de golpe
+C 0x87F0 la Y del sprite 3
+C 0x87F9 0 a 9: el paso
+C 0x87FC el arco iris sube con las letras
+C 0x8803 y a la VRAM
+C 0x8809 al empezar, se para
+C 0x880E 96 cuadros en "Copyright 1985"
+C 0x8810 diez columnas de 17 lineas, desde la que toque
+C 0x8814 sus caracteres
+C 0x8817 diez
+C 0x8823 la columna siguiente: 17 bytes mas
+C 0x8828 ocho mas en la VRAM
+C 0x8832 los colores, desde la misma linea
+C 0x8837 cuatro caracteres
+C 0x8839 sus colores
+C 0x8850 el paso siguiente
+C 0x8853 diez pasos
+C 0x8855 vuelta al principio
+C 0x885A 60 cuadros en "ACTIVISION"
+L 0x885D turna_los_marcadores Acabada una partida de dos, ensena por turno los puntos de cada uno
+C 0x8860 el juego sin tiempo no lleva dinero
+C 0x8866 el otro jugador
+C 0x8869 y su dinero
+L 0x886C recorre_bloques HL = cuantos bloques y seis bytes por bloque: HL, DE, A y B para la rutina IX
+C 0x886C cuantos
+C 0x8871 el primer valor
+C 0x8876 DE
+C 0x8878 A
+C 0x887A B
+C 0x887C HL, y el puntero a la pila
+C 0x887D la vuelta
+C 0x8883 a la rutina
+C 0x8887 el bloque siguiente
+B 0x888A ===== SE ACABA EL TIEMPO: EL OBRERO SE HUNDE Y VUELVE A SALIR =====
+L 0x888A se_hunde Un punto menos del obrero cada cuatro cuadros
+C 0x888D los sprites que tapan, delante
+C 0x888F cada cuatro cuadros
+C 0x8897 un punto mas hundido
+C 0x8898 37 puntos: ya no se ve
+C 0x889B aun no
+C 0x88A1 lo siguiente: volver a salir
+C 0x88A4 dentro de 32 cuadros
+C 0x88A9 callado
+C 0x88AF una vida menos
+C 0x88B0 era la ultima
+C 0x88B3 ensena las que quedan
+L 0x88B5 vuelve_a_salir Con la melodia de subir
+C 0x88B5 el sonido 19
+C 0x88BD ahora, a subir
+L 0x88C1 da_vueltas El obrero gira sobre si mismo
+C 0x88C5 cuatro sentidos
+C 0x88C7 el que mira
+C 0x88CD y su dibujo
+L 0x88D0 pinta_vidas Las vidas que quedan, sin contar la que se juega
+C 0x88D0 la casilla
+C 0x88D3 el juego
+C 0x88D9 sin tiempo no hay vidas: un 0
+C 0x88DF una menos
+C 0x88E0 hasta nueve
+L 0x88E9 sube Un punto mas del obrero cada cuatro cuadros
+C 0x88EC un punto menos hundido
+C 0x88F0 aun no
+C 0x88F2 callado
+C 0x88F8 lo siguiente: seguir la partida
+C 0x88FD un cuadro
+C 0x8903 el reloj del obrero, a esperar el mando
+C 0x8908 cada cuadro
+C 0x890F mirando arriba
+L 0x8912 pon_tapaderas La altura de los doce sprites que tapan al obrero
+C 0x8912 lo hundido que esta
+C 0x8916 la Y del obrero
+C 0x891A los doce sprites
+C 0x891D de cuatro en cuatro
+C 0x8926 cuatro a la misma altura
+C 0x8928 16 puntos mas abajo
+C 0x892D ocho mas
+L 0x8931 cuatro_y La misma Y para B sprites
+C 0x8931 la Y
+B 0x8939 ===== QUE PLANTA SALE =====
+L 0x8939 elige_planta BC, HL se conservan; IX = los datos de la planta del piso E13A
+C 0x893E un solo piso
+C 0x8941 al azar entre ocho
+C 0x8944 el nivel
+C 0x894B niveles 1 a 8: solo entre las cuatro primeras
+C 0x894D el piso
+C 0x8950 plantas de abajo
+C 0x8953 la ultima, para no repetirla
+C 0x8957 el primer piso
+C 0x895C plantas de arriba
+C 0x8960 el ultimo piso
+C 0x8962 plantas de en medio
+C 0x8968 solo cuatro
+C 0x896C un solo piso: niveles 1 a 4
+C 0x896F una para el 1 y el 2, otra para el 3 y el 4
+C 0x8975 al azar
+C 0x8978 la misma que la ultima vez
+C 0x8979 otra
+C 0x897B se apunta
+C 0x897D dos bytes por planta
+C 0x8986 su direccion
+C 0x8989 a IX
+B 0x898C ===== EL EDIFICIO ACABADO: LOS SEGUNDOS QUE SOBRAN Y EL ASCENSOR =====
+L 0x898C cobra_segundos Un segundo menos y diez centavos mas, hasta que no quede ninguno
+C 0x898F el juego sin tiempo no cobra
+C 0x8992 segundos, decenas y minutos
+C 0x899B no queda nada
+C 0x89A1 sin cambiar de musica
+C 0x89A3 un segundo menos
+C 0x89A6 el sonido 7
+C 0x89AB 10 centavos
+C 0x89B1 al dinero
+C 0x89B7 el plano, sin parpadeo
+C 0x89BC y sigue en el cuadro siguiente
+C 0x89C1 ensena el dinero
+L 0x89C1 espera_ascensor Cuenta acabada: 32 cuadros y se va
+L 0x89CD se_va_el_ascensor Empieza la melodia y el ascensor sube
+C 0x89CD lo siguiente: subir
+C 0x89D4 en marcha y cada cuadro
+C 0x89DC el sonido 3
+C 0x89E9 la musica puede volver a cambiar
+B 0x89EC ===== EL TIEMPO =====
+L 0x89EC corre_el_tiempo Reloj 0 jugando: un cuadro menos; al llegar a cero, el obrero se hunde
+C 0x89EF el juego sin tiempo
+C 0x89F0 no corre
+C 0x89F3 segundos, decenas y minutos
+C 0x89FD queda algo
+C 0x8A05 a medio paso entre dos vigas: espera
+C 0x8A06 el reloj, a 1:00
+C 0x8A12 las vigas se paran
+C 0x8A15 un minuto
+C 0x8A1D El obrero no se mueve
+C 0x8A22 lo siguiente
+C 0x8A27 dentro de 25 cuadros
+C 0x8A2A el sonido 4
+L 0x8A30 empieza_a_hundirse Un cuadro despues
+C 0x8A31 aun sin hundir
+C 0x8A3A El obrero gira
+C 0x8A40 cada dos cuadros
+C 0x8A48 el sonido 18
+L 0x8A4E sin_vidas El jugador se queda sin vidas
+C 0x8A4E las vidas del otro
+C 0x8A52 tampoco: se acabo
+C 0x8A54 sigue el otro
+C 0x8A55 el tiempo, parado
+C 0x8A5B en el cuadro siguiente se monta su edificio
+L 0x8A5F fin_de_la_partida Vuelve el letrero; con el boton se empieza de cero
+C 0x8A64 el letrero
+C 0x8A69 otra vez al reloj 0
+C 0x8A70 el reloj 3
+C 0x8A73 turna los marcadores de los dos
+C 0x8A79 cada 128 cuadros
+C 0x8A7C desde ahora, el boton empieza de cero
+L 0x8A80 sigue_la_partida El obrero ya esta arriba: el tiempo y las vigas, en marcha
+C 0x8A89 El obrero se mueve
+C 0x8A8E las vigas
+C 0x8A93 fuera las tapaderas
+C 0x8A95 borra de la VRAM los sprites que sobran
+C 0x8A9F y ensena el 1:00
+L 0x8AA2 un_cuadro_menos El segundo del juego son 61 cuadros: cuenta de 60 a -1. A 50 Hz va igual, asi que alli el tiempo cunde mas
+C 0x8AA7 un cuadro
+C 0x8AA9 aun no
+L 0x8AAC un_segundo_menos Descuenta un segundo y pinta el reloj
+C 0x8AAC los segundos
+C 0x8AB0 no es en punto
+C 0x8AB2 las decenas
+C 0x8AB6 al llegar a cada minuto
+C 0x8AB8 y a cada medio
+C 0x8ABC cambia la musica
+C 0x8AC4 un segundo
+C 0x8AC6 no hay que llevarse
+C 0x8AC8 9 y uno a las decenas
+C 0x8ACF 5 y uno a los minutos
+L 0x8AD3 pinta_reloj Las tres cifras grandes: minutos, decenas y segundos
+C 0x8AD3 minutos
+C 0x8AD6 en la primera casilla
+C 0x8ADB decenas
+C 0x8AE3 segundos
+L 0x8AEA otra_musica La siguiente de las cuatro musicas (sonidos 8 a 11), cada medio minuto
+C 0x8AED mientras se cobran los segundos, no
+C 0x8AF3 el siguiente
+C 0x8AF7 del 8 al 11
+L 0x8AFD pinta_cifra La cifra A en la casilla C del reloj, de 24 x 16 puntos: contorno en los caracteres y relleno en un sprite
+C 0x8B00 en el juego sin tiempo, siempre 0:00
+C 0x8B05 64 bytes por cifra
+C 0x8B10 las cifras grandes
+C 0x8B17 16 puntos por casilla
+C 0x8B22 y ocho de los dos puntos
+C 0x8B26 su sitio en los dibujos
+C 0x8B2C la mitad de arriba
+C 0x8B33 la de abajo
+C 0x8B38 los sprites F4, F8 y FC: el relleno gris
+C 0x8B3F 32 bytes
+L 0x8B45 pinta_cifra_pequena La cifra A (10, una raya; 11 y 12, para los jugadores), de cinco puntos, en los dibujos de DE
+C 0x8B45 la tabla
+C 0x8B49 la primera
+C 0x8B4D cinco bytes por cifra
+C 0x8B55 cinco lineas
+D 0x8B5B 0x8B9C cifras_pequenas Trece dibujos de cinco lineas: 0 a 9, la raya y dos mas para el numero del jugador
+F 0x8B5B 5
+B 0x8B9C ===== PIEZAS DE LA PANTALLA =====
+L 0x8B9C diagonal_de_caracteres El mismo caracter B veces, cada uno una fila mas abajo y una columna a la izquierda, con el color A
+C 0x8BA1 el dibujo es siempre el mismo
+C 0x8BA8 ocho lineas
+C 0x8BAB 31 caracteres mas alla: abajo a la izquierda
+C 0x8BB1 otra vez arriba
+C 0x8BB4 ahora los colores: 0x2000 mas alla
+C 0x8BB9 el color
+C 0x8BC1 las ocho lineas
+C 0x8BC5 y el siguiente, igual
+L 0x8BCF columna_roja B filas de dos caracteres de rojo oscuro, desde DE: la pared
+C 0x8BD3 16 bytes: dos caracteres
+C 0x8BD5 rojo sobre rojo
+C 0x8BDA una fila mas abajo
+L 0x8BE3 rellena_corto B bytes de la VRAM, desde DE, con A
+C 0x8BE3 A, aparte
+D 0x8BED 0x8BFD cunas Los dos triangulos de las esquinas (el resto queda de paso)
+F 0x8BED 8
+L 0x8BFD tapa_el_primero El primer piso no tiene pasarela a la izquierda: esquina negra y pared cerrada
+C 0x8BFD el piso
+C 0x8C01 los demas, abiertos
+C 0x8C02 cinco diagonales
+C 0x8C0C la pared de la izquierda
+C 0x8C0F once filas
+C 0x8C14 siete filas, la primera de 56 bytes
+C 0x8C17 los colores de arriba a la izquierda
+C 0x8C1C todo transparente: se ve el negro
+C 0x8C21 ocho bytes menos
+C 0x8C25 una fila mas abajo
+L 0x8C2D tapa_el_ultimo El ultimo piso no tiene pasarela a la derecha: lo mismo en la otra esquina
+C 0x8C2D el ultimo piso
+C 0x8C34 los demas, abiertos
+C 0x8C35 otras cinco diagonales
+C 0x8C3F la pared de la derecha
+C 0x8C42 trece filas
+C 0x8C47 ocho filas, la primera de 8 bytes
+C 0x8C4A los colores de abajo a la derecha
+C 0x8C4F transparente
+C 0x8C54 ocho bytes mas
+C 0x8C58 una fila mas abajo y un caracter a la izquierda
+L 0x8C60 vram_para_escribir_de Direccion DE de la VRAM para escribir; deja C en el puerto de datos
+C 0x8C65 bit 6: para escribir
+L 0x8C6C vram_para_escribir_hl Lo mismo con HL
+C 0x8C71 bit 6: para escribir
+L 0x8C78 vram_para_leer Direccion DE de la VRAM para leer
+C 0x8C7A sin el bit 6
+B 0x8C81 ===== EL ASCENSOR =====
+B 0x8C81 Reloj 2. Bits de +0: 3, el obrero dentro; 6, abajo del todo, esperando; 7, a ras de las vigas. E10A es lo hundido que esta: de 01, a ras,
+B 0x8C81 a 2E, fuera de la vista. Trae al obrero, baja en cuanto sale de el y vuelve a por el cuando todas las vigas estan en su sitio.
+L 0x8C81 ascensor_abajo Espera abajo hasta que todo el edificio este en su sitio
+C 0x8C85 recien montado el piso, sube sin mirar nada
+C 0x8C8A falta alguna viga del piso
+C 0x8C8D y alguna del edificio
+C 0x8C8F no
+C 0x8C93 a medio paso
+L 0x8C96 ascensor_llega Sube un punto cada tres cuadros, con el obrero o a buscarlo
+C 0x8C96 el piso que se ve
+C 0x8C99 y el del ascensor
+C 0x8C9D no es este
+C 0x8CA1 un punto mas arriba
+C 0x8CA2 los colores del techo del ascensor
+C 0x8CAA a ras de las vigas
+C 0x8CAC aun no
+C 0x8CB2 el reloj del obrero, en marcha
+C 0x8CB4 se puede entrar y salir
+C 0x8CB8 lo siguiente: irse en cuanto salga
+C 0x8CC7 iba el obrero dentro
+C 0x8CCB no
+C 0x8CCF El obrero ya puede moverse
+C 0x8CD4 el edificio entero, bien
+L 0x8CD9 edificio_acabado El obrero, en el ascensor, con todas las vigas en su sitio
+C 0x8CD9 el tiempo, parado
+C 0x8CDE El obrero
+C 0x8CE3 el tornillo de premio
+C 0x8CE8 el ascensor, abajo del todo
+C 0x8CED lo siguiente: cobrar los segundos
+C 0x8CF3 uno mas, porque la cuenta empieza quitando
+C 0x8CF7 El obrero, abajo de la pantalla
+C 0x8CFC dos sprites para el techo del ascensor
+C 0x8D07 callado
+D 0x8D0A 0x8D12 sprites_del_techo Y, X, dibujo y color de los dos sprites del techo del ascensor que se va
+F 0x8D0A 4
+L 0x8D12 ascensor_baja El obrero ha salido: se hunde un punto cada tres cuadros, y se queda si el edificio esta acabado
+C 0x8D12 a ras
+C 0x8D1B el edificio, acabado: espera al obrero
+C 0x8D1E el piso que se ve
+C 0x8D21 y el del ascensor
+C 0x8D25 no es este
+C 0x8D26 El obrero dentro: espera
+C 0x8D2E un punto mas hundido
+C 0x8D2F los colores del hueco
+C 0x8D37 fuera de la vista
+C 0x8D39 aun no
+C 0x8D3B abajo del todo
+C 0x8D3F y a esperar
+L 0x8D4A pinta_ascensor Coloca su sprite y repasa la fila de puntos que cambia
+C 0x8D4B El obrero, dentro
+C 0x8D51 sube y baja con el
+C 0x8D57 lo hundido que esta
+C 0x8D5A la Y de sus sprites
+C 0x8D60 a partir de 16 no hay nada que repintar
+C 0x8D68 la fila de caracteres
+C 0x8D6B los colores del ascensor
+C 0x8D6F cuatro caracteres
+C 0x8D79 el color de esa linea
+C 0x8D7E el caracter siguiente
+C 0x8D86 a medio camino: ni a ras ni abajo
+D 0x8D8F 0x8D97 colores_ascensor Los colores de una linea de cuatro caracteres: los del hueco y los del techo del ascensor
+F 0x8D8F 4
+L 0x8D97 ascensor_se_va Sube con el obrero hasta salirse por arriba y pasa al edificio siguiente
+C 0x8D98 El obrero, de frente
+C 0x8DA0 cada dos cuadros
+C 0x8DA7 un punto mas arriba
+C 0x8DA8 hasta 16
+C 0x8DAB aun no
+C 0x8DB1 se monta otro edificio
+L 0x8DB4 columna_del_ascensor Pinta la linea nueva y mueve los tres sprites
+C 0x8DB4 amarillo: el ascensor
+C 0x8DBA su columna
+C 0x8DC0 y ocho colores por debajo, rojo: el hueco
+C 0x8DC8 catorce lineas mas abajo
+C 0x8DD0 el borde
+C 0x8DDE la Y del techo
+C 0x8DE3 la del obrero
+C 0x8DEE y a la VRAM el sprite del ascensor
+L 0x8DF7 linea_de_cuatro La linea A de cuatro caracteres seguidos, del color E02C
+C 0x8DFE la fila de caracteres
+C 0x8E04 cuatro
+C 0x8E11 el caracter siguiente
+D 0x8E15 0x8E1F viga_ascensor El ascensor es para el obrero una viga de pie mas, la 0x18, fija
+F 0x8E15 10
+B 0x8E1F ===== PIEZAS PEQUENAS DE LAS VIGAS =====
+L 0x8E1F tapa_la_raya Cuatro lineas de colores enteras: borra la raya que separa dos vigas
+C 0x8E20 siete lineas
+C 0x8E22 sin dibujo
+C 0x8E27 el caracter siguiente
+C 0x8E30 y dos en la fila de debajo
+L 0x8E3F ocho_iguales Ocho bytes iguales en HL
+L 0x8E41 bytes_iguales B bytes iguales en HL
+C 0x8E42 A, aparte
+C 0x8E4A deja tiempo al VDP
+B 0x8E51 ===== DE CASILLA A SITIO =====
+L 0x8E51 y_de_la_casilla HL = la Y en el piso de la fila de la casilla A: 16 puntos por fila
+C 0x8E54 la cifra alta de la tabla
+L 0x8E5A vram_de_la_casilla HL = donde estan en la VRAM los dibujos de la casilla A
+C 0x8E5A la primera pagina
+C 0x8E64 32 casillas por tercio
+C 0x8E66 seis paginas mas alla: el segundo tercio
+C 0x8E6C doce paginas: el tercero
+C 0x8E73 la tabla
+L 0x8E7E x_de_la_casilla HL = la X en el piso de la columna de la casilla A: 24 puntos por columna y 16 de margen
+C 0x8E81 el margen
+C 0x8E84 la columna
+C 0x8E86 la primera
+L 0x8E8F columna_y_fila A = el byte de la tabla 0x9981: fila arriba, columna abajo
+B 0x8E98 ===== MONTAR UN EDIFICIO =====
+L 0x8E98 otro_edificio Le toca al otro jugador, si tiene vidas; y el edificio siguiente del que juegue
+C 0x8E98 el otro
+C 0x8E9E sin vidas, o no lo hay
+C 0x8E9F vuelve el de antes
+L 0x8EA2 siguiente_edificio Sube el nivel, sortea sus plantas y coloca al obrero en un piso
+C 0x8EA7 el sprite E8: la raya roja del arco iris del letrero
+C 0x8EB2 el nivel, en BCD
+C 0x8EB7 del 99 pasa al 00
+C 0x8EBA y en binario
+C 0x8EBB cuantos pisos, que vigas y si hay plano
+C 0x8EC1 en la presentacion, ni sueldo ni dinero
+C 0x8EC5 lo que vale un tornillo en este nivel
+C 0x8EC8 y el dinero
+C 0x8ECB quien juega
+C 0x8ECE los relojes 1 a 5, como al empezar
+C 0x8ED7 25 bytes
+C 0x8ED9 los sprites
+C 0x8EE2 ochenta bytes
+C 0x8EE5 El obrero, de frente
+C 0x8EE8 su dibujo
+C 0x8EEB el ascensor, abajo del todo
+C 0x8EF2 la melodia de llegar
+C 0x8EF5 la columna 12 de las 24 de la casilla
+C 0x8EFA la fila 8 de las 16
+C 0x8EFF su X en el piso
+C 0x8F05 su Y
+C 0x8F0B la casilla de la izquierda del ascensor
+C 0x8F11 el tiempo
+C 0x8F17 ningun piso mirado
+C 0x8F26 el primer piso
+C 0x8F2B nadie lee E110
+C 0x8F31 pantalla apagada: va a tardar
+C 0x8F38 tantas plantas como pisos
+C 0x8F39 las copias de los pisos, en la VRAM
+C 0x8F3E la planta de este piso
+C 0x8F41 sus vigas, a la VRAM
+C 0x8F47 el piso siguiente
+C 0x8F4A 190 bytes por piso
+C 0x8F53 al azar
+C 0x8F56 cero, uno o dos
+C 0x8F57 el piso del ascensor y del obrero
+C 0x8F60 un tornillo de premio por piso
+C 0x8F64 y a verlo
+L 0x8F67 pon_tiempo El tiempo del edificio: tantas decenas de segundo por piso
+C 0x8F67 el segundo empieza ya
+C 0x8F6C desde el nivel 16, diez segundos menos cada cuatro niveles
+C 0x8F73 hasta el 15, nada
+C 0x8F7A doce o nueve, segun el juego
+C 0x8F82 con plano, el tiempo entero
+C 0x8F84 sin plano, veinte segundos menos
+C 0x8F86 lo de los niveles altos
+C 0x8F87 cuatro como poco
+C 0x8F96 por cada piso
+C 0x8F9F seis decenas, un minuto
+C 0x8FA6 lo que sobra: las decenas
+C 0x8FAB los minutos
+C 0x8FB0 cero segundos
+L 0x8FB4 cambia_de_jugador Los diez bytes de la partida, por los del que espera
+C 0x8FB4 lo de quien juega, aparte
+C 0x8FBA diez bytes
+C 0x8FBF lo del que espera, en su sitio
+C 0x8FCA y lo otro, a esperar
+C 0x8FD5 y pasa al otro jugador
+C 0x8FDB si son dos
+B 0x8FDE ===== LAS VIGAS DE UN PISO: DE LA VRAM A LA RAM =====
+B 0x8FDE Cada piso guarda 190 bytes en la VRAM, desde 0x1B80: cuantas vigas tumbadas y diez bytes de cada una; cuantas de pie y diez de cada una.
+B 0x8FDE Los diez bytes: +0 estado (bit 0, donde la quiere el plano: 0 al principio, 1 al final; bit 1, fija; bit 2, un solo agujero;
+B 0x8FDE bits 3 y 4, tornillo en cada agujero; bits 5 y 6, parada al principio o al final; bit 7, hacia el final); +1 cuadros hasta el paso
+B 0x8FDE siguiente; +2/+3 su sitio en los dibujos de la VRAM; +4 puntos que le quedan hasta el final; +5 todo su recorrido; +6 lo que mide;
+B 0x8FDE +7 la casilla donde empieza; +8/+9 su X (tumbadas) o su Y (de pie) en el piso.
+L 0x8FDE trae_vigas Las del piso E13A
+C 0x8FE8 190 bytes por piso
+C 0x8FEE donde se guardaran luego
+C 0x8FF1 para leer
+C 0x8FF9 cuantas tumbadas
+C 0x8FFB a E17B
+C 0x9000 sus diez bytes
+C 0x9004 cuantas de pie
+C 0x9006 a E208
+C 0x9010 sin pasarelas
+C 0x9017 un solo piso: no las hay
+C 0x901D el ultimo no tiene la de subir
+C 0x901F dos vigas fijas mas
+C 0x902A una mas en cada lista
+C 0x9030 el primero no tiene la de bajar
+C 0x9031 otras dos
+L 0x903F lee_vigas B vigas de diez bytes, de la VRAM a HL
+C 0x9040 diez bytes
+D 0x9048 0x9070 pasarelas Las vigas fijas que llevan de un piso a otro: dos (tumbada y de pie) hacia el siguiente y dos hacia el anterior
+F 0x9048 10
+L 0x9070 guarda_vigas Las vigas del piso, a la VRAM HL: las pasarelas no se cuentan
+C 0x9076 cuantas tumbadas
+C 0x907B diez bytes cada una
+C 0x9082 y las de pie
+B 0x9092 ===== MONTAR UN PISO =====
+L 0x9092 otro_piso Guarda el que se deja y monta el E13A
+C 0x9092 callado
+C 0x9095 pantalla apagada
+C 0x909B donde se trajo
+L 0x90A1 monta_piso La pantalla entera del piso E13A
+C 0x90A4 los sprites esperan
+C 0x90A6 sus vigas
+C 0x90A9 los colores lisos
+C 0x90B3 el mapa, vacio
+C 0x90BE 95 casillas
+C 0x90C3 los dibujos del marco
+C 0x90C9 sus colores
+C 0x90CF un caracter vacio
+C 0x90D8 el piso que se ve
+C 0x90DB el del ascensor
+C 0x90DF no es este
+C 0x90E1 dos casillas del mapa para el ascensor
+C 0x90E9 la viga 0x18: siempre la misma
+C 0x90F6 sin ascensor: rojo por encima
+C 0x910D espera abajo, por si se vuelve a su piso
+C 0x9112 fuera de la vista
+C 0x911D las unidades del nivel
+C 0x9128 las decenas
+C 0x913D el dibujo del papel sube con el nivel, hasta el 10
+C 0x9143 su X
+C 0x914C y su Y
+C 0x914E y mide el doble
+C 0x9156 el sprite del arco iris, en su sitio
+C 0x915B el plano, quieto
+C 0x9160 la esquina de la izquierda
+C 0x9163 la de la derecha
+C 0x9166 el mapa de casillas
+C 0x9169 el plano del piso
+C 0x9173 viene de otro piso: entra por la otra pasarela
+C 0x917F en que viga cae
+C 0x9182 lo que falta para el centro
+C 0x9186 la vuelta de cada punto
+C 0x918D punto a punto
+L 0x918E vuelve_a_centrar Vuelta de cada punto
+C 0x918E otro
+C 0x9193 en la presentacion no hay vigas
+C 0x9195 las vigas
+C 0x9198 montado
+C 0x919D el reloj
+C 0x91A0 las vidas
+C 0x91A8 El obrero
+C 0x91AB y a la pantalla
+D 0x91AE 0x91B4 sin_uso_91ae 02 05 08 0B 0E 11: ninguna rutina lee esta tabla
+B 0x91B4 ===== DE LA PLANTA DE LA ROM A LAS VIGAS =====
+B 0x91B4 Cada planta: tres cantidades de vigas tumbadas (niveles 1-8, 9-16 y 17 en adelante) y dos bytes por viga, y lo mismo con las de pie.
+B 0x91B4 Primer byte: bits 0-6, la casilla; bit 7, donde la quiere el plano. Segundo: bits 0-2, casillas de recorrido (0, fija);
+B 0x91B4 bits 3 y 4, casillas que mide; bits 7, 6 y 5: en cada grupo de niveles, si el plano es ese (0) o se sortea (1).
+L 0x91B4 escribe_vigas Una lista: cuantas y sus diez bytes, a la VRAM
+C 0x91B8 el grupo de niveles
+C 0x91C2 cuantas de las que hay
+C 0x91C7 la primera, tres bytes mas alla
+C 0x91CD a la VRAM
+C 0x91D0 fija: cuenta como parada en las dos puntas
+C 0x91D5 sin recorrido
+C 0x91D9 se mueve: parada al principio y hacia el final
+C 0x91DE lo que mide
+C 0x91E0 una casilla
+C 0x91E4 un solo agujero
+C 0x91E6 los bits de este grupo de niveles
+C 0x91EE a uno: al azar
+C 0x91F0 a cero: el bit 7 de la planta
+C 0x91FB el bit 7 del numero al azar, que rota con cada viga
+C 0x91FF al bit 0 del estado
+C 0x9200 +0
+C 0x9205 la casilla
+C 0x9208 al azar, hasta 31 cuadros mas
+C 0x920D +1: cuando empieza
+C 0x9213 +2 y +3
+C 0x9217 E02C: 24 puntos por casilla en las tumbadas, 16 en las de pie
+C 0x921F las casillas de recorrido
+C 0x9223 por los puntos de cada una
+C 0x9227 fija
+C 0x922D las de pie, un punto mas
+C 0x922E +4: todo por andar
+C 0x9230 +5
+C 0x9235 lo que mide
+C 0x923D las de pie, en casillas
+C 0x9243 las tumbadas, en puntos
+C 0x9246 +6
+C 0x924D +7: la casilla
+C 0x924F donde sigue
+C 0x9255 +8 y +9: la X de las tumbadas
+C 0x9258 o la Y de las de pie
+L 0x925B acaba_la_viga Escribe HL y pasa a la viga siguiente
+C 0x925F los dos bytes siguientes de la planta
+C 0x9264 otra
+L 0x9269 es_pasarela Con acarreo, si la viga IY es una pasarela: 1, la de bajar; 2, la de subir
+C 0x9269 su recorrido, que en ellas es 1 o 2
+C 0x9270 con acarreo
+L 0x9273 guarda_planta La planta IX del piso, a la VRAM HL
+C 0x9278 24 puntos por casilla
+C 0x927D las tumbadas
+C 0x9282 las que hay en la ROM
+C 0x928B dos bytes por viga
+C 0x9291 16 puntos
+C 0x9296 y las de pie
+B 0x9299 ===== CADA NIVEL =====
+L 0x9299 reglas_del_nivel Cuantos pisos, que vigas salen y si hay plano
+C 0x929C el nivel
+C 0x929F 1 a 8
+C 0x92A6 9 a 16
+C 0x92AA 17 en adelante: el tercer grupo
+C 0x92AE el segundo
+C 0x92B2 el primero
+C 0x92B7 se repiten cada ocho
+C 0x92BF el ultimo piso
+C 0x92C5 bit 7
+C 0x92CA a 1: vale cualquier sitio, no hay plano
+D 0x92CE 0x92D6 niveles_1_a_8 Un byte por nivel: bits 0-3, pisos menos uno; bit 7, sin plano
+F 0x92CE 8
+D 0x92D6 0x92DE niveles_9_en_adelante Lo mismo, de ocho en ocho
+F 0x92D6 8
+B 0x92DE ===== EL MAPA DE CASILLAS =====
+L 0x92DE haz_mapa Apunta en cada casilla que viga la pisa en algun punto de su recorrido
+C 0x92E2 las tumbadas
+C 0x92E5 con las pasarelas
+C 0x92EE la primera es la 0
+C 0x92EF la casilla donde empieza
+C 0x92F9 fija
+C 0x92FF lo que recorre
+C 0x9302 mas lo que mide
+C 0x9305 la casilla es suya
+C 0x9307 24 puntos menos
+C 0x930D la viga siguiente
+C 0x9316 las de pie
+C 0x931F la primera es la 0E
+C 0x932E en filas de 16 puntos
+C 0x9336 mas las que mide
+C 0x933D una casilla
+C 0x933E y la de debajo
+C 0x9341 la viga siguiente
+B 0x934B ===== LOS TRES MENUS Y EL SUELDO =====
+L 0x934B elige_nivel "LEVEL 1-3": empezar en el nivel 1, en el 9 o en el 17
+C 0x934B el sitio de las letras
+C 0x934E "LEVEL"
+C 0x9351 siete letras
+C 0x9356 espera una tecla
+C 0x935B de F1 a F3
+C 0x935E STOP y ESC no valen
+C 0x935F se apunta
+C 0x9365 ya no es la presentacion
+C 0x9367 lo siguiente: mover las vigas
+C 0x9370 los seis relojes en marcha
+C 0x9376 F1: sigue el nivel 1, que ya esta montado
+C 0x9378 F2 o F3
+C 0x9384 y se monta el que toca
+L 0x9387 empieza_el_nivel_1 Lo que faltaba por pintar
+C 0x938A la melodia de llegar
+C 0x938F las vigas
+L 0x9392 borra_el_menu Los 88 bytes de los dibujos del menu
+L 0x939E pon_nivel_de_salida El nivel de antes del que se va a jugar, en binario y en BCD
+C 0x939E la opcion
+C 0x93A4 0, 8 o 16
+C 0x93AC para el otro jugador tambien
+C 0x93B2 tres mas alla: 00, 08 o 16 en BCD
+L 0x93BB sueldo_del_nivel Lo que vale un tornillo: la base y un aumento por cada nivel
+C 0x93BB la base
+C 0x93C2 el nivel 1 va sin aumento
+C 0x93C3 tantos aumentos como niveles
+C 0x93C5 el aumento
+C 0x93C8 dolares y centavos
+L 0x93D2 base_del_sueldo Con 120 segundos, 2,50 y 1,25 por nivel; con 90, 5 y 1,75
+C 0x93D2 5,00 dolares
+C 0x93D5 1,75
+C 0x93D8 el juego
+C 0x93DF 2,50
+C 0x93E2 1,25
+C 0x93E5 la base
+C 0x93E8 el aumento
+L 0x93ED elige_tiempo "TIME 1-3": sin reloj ni dinero, 120 segundos por piso o 90
+C 0x93ED el sitio de las letras
+C 0x93F0 "TIME", sobre "PLAYERS"
+C 0x9403 espera una tecla
+C 0x9409 de F1 a F3
+C 0x940C lo siguiente: el nivel
+C 0x9412 el juego
+C 0x9416 F1: sin reloj
+C 0x9418 F2
+C 0x941A doce decenas por piso
+C 0x941E F3: nueve
+C 0x9423 lo que vale un tornillo
+C 0x9428 tres vidas
+C 0x942B el tiempo
+C 0x942E el reloj
+C 0x9431 las vidas
+C 0x9434 y el sueldo
+C 0x9437 y el dinero
+L 0x943A juego_sin_reloj El reloj se ve siempre a 0:00
+L 0x9440 elige_jugadores "PLAYERS 1-2"
+C 0x9440 espera una tecla
+C 0x9446 F1 o F2
+C 0x944D uno solo
+C 0x9451 tres vidas tambien para el segundo
+C 0x9454 lo siguiente: el tiempo
+C 0x945A el numero del jugador
+L 0x9460 tecla_nueva La tecla recien pulsada; si no la hay, vuelve a donde llamaron a quien llama
+C 0x9468 ninguna
+C 0x946B sigue apretada
+C 0x946F esta ya cuenta como vista
+C 0x9472 la proxima sera nueva
+C 0x9474 se salta una vuelta
+L 0x9476 tecla_del_jugador A = la tecla de funcion de quien juega
+C 0x947A el primero
+C 0x947E el segundo
+D 0x9482 0x967F cifras_grandes_rle Las diez cifras del reloj, desplegadas en EA6A: 32 bytes del contorno y 32 del sprite que lo rellena de gris
+B 0x967F ===== LA PANTALLA FIJA =====
+L 0x967F pantalla_fija SCREEN 2, el marco, el letrero, los sprites y los relojes de la presentacion
+C 0x967F SCREEN 2
+C 0x9685 registro 1
+C 0x968B colores
+C 0x9691 dibujos
+C 0x9697 pantalla apagada con interrupciones
+C 0x969F los sonidos 8 a 11 empiezan por cualquiera
+C 0x96A5 el reloj 0, para el letrero
+C 0x96A8 cinco bytes
+C 0x96AD cada caracter, distinto
+C 0x96B6 las cifras pequenas, a los caracteres del dinero
+C 0x96B9 diez
+C 0x96BB cinco lineas de la cifra y tres en blanco
+C 0x96CC el punto de los centavos y el dolar
+C 0x96D7 el dinero
+C 0x96DD los dibujos de los sprites
+C 0x96F7 una vida: nadie juega aun
+C 0x96FA la hora sin tocar nada
+C 0x96FF cuatro premios hasta la vida
+C 0x9702 para los dos jugadores
+C 0x9705 los sonidos, parados
+C 0x9708 el sprite EC: la esquina roja del plano
+C 0x9713 el sprite F0: el lado claro del ascensor
+C 0x972B solo dos relojes en la presentacion
+C 0x9730 uno de cada 16 tornillos
+L 0x9737 nombres_en_orden La tabla de nombres: del 0 al 255 en cada tercio
+C 0x9737 tres tercios
+C 0x9741 un solo byte
+C 0x974A 256
+C 0x974D el tercio siguiente
+D 0x9756 0x9762 sitios_de_los_relojes Donde esta cada uno de los seis relojes
+F 0x9756 w6
+D 0x9762 0x9767 reloj_0 El letrero: en marcha, cada siete cuadros
+F 0x9762 5
+D 0x9767 0x9780 relojes_1_a_5 Como empiezan en cada edificio: vigas, ascensor, plano, premio y el obrero
+F 0x9767 5
+D 0x9780 0x97D0 sprites_de_salida Los veinte sprites: Y, X, dibujo y color. Los ocho ultimos son el obrero
+F 0x9780 4
+D 0x97D0 0x987F letras_rle Desplegadas en ECF4: el punto y el dolar, "LEVEL", "PLAYERS", "TIME", las cifras de los menus y cuatro sprites
+D 0x987F 0x9914 letrero_rle Desplegado en EDBE: diez columnas de 17 lineas con "ACTIVISION" y "Copyright 1985", y sus colores
+D 0x9914 0x9956 vram_por_casilla Donde empiezan los dibujos de las 32 primeras casillas; las demas, seis y doce paginas mas alla
+F 0x9914 w11
+D 0x9956 0x9981 x_en_el_plano La X de cada casilla en el plano pequeno: 4 puntos por columna y 3 menos por fila
+F 0x9956 11
+D 0x9981 0x99DA fila_y_columna De numero de casilla a fila (cifra alta) y columna (baja)
+F 0x9981 10
+D 0x99DA 0x9A3B rectangulos 16 zonas lisas del piso: DE la VRAM, cuantos bytes, valor y un byte que no se usa
+F 0x99DA 1,6
+D 0x9A3B 0x9A5A esquina_izquierda Cinco diagonales: dibujo, VRAM, color y cuantos caracteres
+F 0x9A3B 1,6
+D 0x9A5A 0x9A79 esquina_derecha Otras cinco
+F 0x9A5A 1,6
+D 0x9A79 0x9AC2 sprites_a_rle Dibujos de sprite, directos a la VRAM: los dos primeros bytes son la direccion
+D 0x9AC2 0x9B02 sprites_b_rle Mas dibujos de sprite
+D 0x9B02 0x9B4F sprites_c_rle Mas dibujos de sprite
+D 0x9B4F 0x9B90 sprites_d_rle Mas dibujos de sprite
+D 0x9B90 0x9CC0 marco_rle Los dibujos de los tableros de abajo: vidas, reloj, plano, nivel y papel
+D 0x9CC0 0x9DFB marco_colores_rle Y sus colores
+B 0x9DFB ===== ESTAN LAS VIGAS EN SU SITIO? =====
+L 0x9DFB mira_vigas C: bit 0, todas atornilladas; bit 1, todas donde dice el plano
+C 0x9DFB de momento, si
+C 0x9DFD las tumbadas
+L 0x9E06 mira_una_lista Las vigas de una lista
+C 0x9E08 su estado
+C 0x9E09 fija: no cuenta
+C 0x9E0D algun tornillo
+C 0x9E0F ninguno: el piso no esta
+C 0x9E15 sin plano, basta con eso
+C 0x9E17 donde la quiere
+C 0x9E19 al principio
+C 0x9E1B al final: y ahi esta
+C 0x9E1D no
+C 0x9E21 al principio: y ahi esta
+C 0x9E27 atornillada en la punta que no es
+C 0x9E29 la siguiente
+C 0x9E30 falta un tornillo: ni una cosa ni otra
+B 0x9E33 ===== EL PLANO =====
+L 0x9E33 parpadea_el_plano Reloj 3, cada 32 cuadros: acabado un piso, las vigas de su plano parpadean; acabado el edificio, tambien el numero del nivel
+C 0x9E38 estaba apagado: se enciende
+C 0x9E3C los segundos que sobran: quieto
+C 0x9E47 el piso, en su sitio
+C 0x9E49 no
+C 0x9E4A apagado
+C 0x9E53 el edificio, no
+C 0x9E55 los colores del numero del nivel
+C 0x9E5B negro sobre rojo
+C 0x9E60 y la otra
+C 0x9E6B el sonido 21
+C 0x9E72 encendido: otra vez en blanco
+C 0x9E90 sin plano, nada que pintar
+C 0x9E91 las vigas, del reves
+L 0x9E93 pinta_plano El numero del piso y sus vigas donde tienen que quedar
+C 0x9E93 el piso, desde el 1
+C 0x9E9D las esquinas
+C 0x9EA4 sin plano, vacio
+L 0x9EA5 vigas_del_plano Dos rayas por viga, invirtiendo los puntos: la segunda vez las borra
+C 0x9EA5 las tumbadas
+C 0x9EA9 con las pasarelas
+C 0x9EB3 la casilla del plano
+C 0x9EB6 su sitio en el plano
+C 0x9EB9 lo que mide
+C 0x9EBC tres casillas: once puntos
+C 0x9EC2 dos: siete
+C 0x9EC8 una: tres
+C 0x9ECF la de bajar
+C 0x9ED1 no
+C 0x9ED3 desde el borde izquierdo
+C 0x9EDC la de subir, hasta el derecho
+C 0x9EE0 dos puntos de grueso
+C 0x9EE5 la siguiente
+C 0x9EED las de pie
+C 0x9EFC lo que mide en casillas
+C 0x9EFF una: dos rayas
+C 0x9F05 dos: cinco
+C 0x9F0B tres: ocho
+C 0x9F0D tres puntos de ancho
+L 0x9F1B rayas_inclinadas B rayas de C puntos, cada una un punto mas abajo y otro a la izquierda
+C 0x9F22 una linea abajo
+C 0x9F23 la de bajar, pegada al borde
+C 0x9F2A un punto a la izquierda
+C 0x9F2B la de subir se ensancha
+C 0x9F32 un punto menos
+C 0x9F35 un punto mas
+L 0x9F38 casilla_final_tumbada A = la casilla de la viga IY segun el plano
+C 0x9F38 la del principio
+C 0x9F3B al principio
+C 0x9F40 fija
+C 0x9F45 el recorrido
+C 0x9F4B 24 puntos, una casilla
+C 0x9F50 mas las que recorre
+L 0x9F54 casilla_final_de_pie Lo mismo para una viga de pie
+C 0x9F57 al principio
+C 0x9F5C fija
+C 0x9F64 una fila son diez casillas
+C 0x9F6A el punto de mas
+C 0x9F6C 16 puntos
+L 0x9F72 sitio_en_el_plano D = la X y E = la Y de la casilla A en el plano
+C 0x9F72 la 0B y la 0C empiezan en el mismo sitio
+C 0x9F79 su sitio en la VRAM
+C 0x9F7C de ahi, la fila
+C 0x9F86 tres lineas por fila
+C 0x9F88 mas la primera
+C 0x9F8C la tabla vale para las 43 primeras y se repite
+C 0x9F93 la X
+C 0x9F98 mas la primera
+L 0x9F9C raya_invertida Invierte C puntos seguidos desde la X D y la Y E
+C 0x9F9D la linea dentro del caracter
+C 0x9FA6 256 bytes por fila
+C 0x9FB9 la columna
+C 0x9FC5 la mascara, de izquierda a derecha
+C 0x9FC7 un punto
+C 0x9FCA quedan
+C 0x9FD4 lee lo que hay
+C 0x9FD7 lo invierte
+C 0x9FD9 tiempo para el VDP
+C 0x9FE2 nada mas
+C 0x9FE5 cuantos caracteres mas
+C 0x9FF0 ocho puntos
+C 0x9FFA el caracter siguiente
+C 0xA005 lo invierte
+L 0xA014 esquinas_del_plano En el primer piso y en el ultimo, los triangulos que cierran el plano
+C 0xA014 el ultimo piso
+C 0xA01D abajo a la derecha
+C 0xA020 ocho rayas, cada vez mas largas
+C 0xA033 el primer piso
+C 0xA038 arriba a la izquierda
+C 0xA03B nueve rayas, cada vez mas cortas
+L 0xA04A despliega_en_vram Como 0x8798, pero a la VRAM: los dos primeros bytes de los datos dicen donde
+C 0xA04A la direccion
+C 0xA050 para escribir
+C 0xA058 la siguiente orden
+C 0xA05B fin
+C 0xA05E bit 7: un hueco
+C 0xA060 bit 6: tal cual
+C 0xA063 el byte
+C 0xA066 el mismo, B veces
+C 0xA06F uno detras de otro
+C 0xA078 el hueco: queda lo que hubiera
+D 0xA07F 0xA461 obrero_rle Las doce posturas del obrero, desplegadas en E400: tres por sentido, de 136 bytes (cuatro sprites y un cuarto)
+D 0xA461 0xA489 pasos Cuatro sentidos (abajo, arriba, derecha, izquierda): tres veces sonido y postura, y FF. El sonido 32 no existe: silencio
+F 0xA461 1,w1,1,w1,1,w1,1,1,w1,1,w1,1,w1,1,1,w1,1,w1,1,w1,1,1,w1,1,w1,1,w1,1
+D 0xA489 0xA4A1 posturas La de en medio de cada sentido, para el obrero quieto; y las otras dos, para cuando anda sin avanzar
+F 0xA489 w4
+B 0xA4A1 ===== LAS VIGAS SE MUEVEN =====
+L 0xA4A1 mueve_vigas Reloj 1, cada cuadro: en uno las tumbadas y en el siguiente las de pie
+C 0xA4A5 los cuadros impares, las de pie
+C 0xA4AA las tumbadas, sin las pasarelas
+C 0xA4B1 fijas o con algun tornillo
+C 0xA4B4 no se mueven
+C 0xA4B9 cuadros hasta el paso siguiente
+C 0xA4BC aun parada
+C 0xA4BE de aqui en adelante, un punto cada vez
+C 0xA4C2 la vuelta
+C 0xA4C6 hacia donde va
+C 0xA4D1 la viga siguiente
+C 0xA4D9 lo mismo con las de pie
+C 0xA4F1 la vuelta
+C 0xA4F5 hacia abajo
+C 0xA500 la viga siguiente
+B 0xA508 ===== DIBUJAR EL BORDE DE UNA VIGA =====
+B 0xA508 Las vigas son rombos de 16 puntos de alto: cada linea va un punto mas a la izquierda que la de encima. Correr una viga un punto es
+B 0xA508 cambiar una diagonal de puntos en cada borde y volver a pintar sus agujeros.
+L 0xA508 invierte_diagonal Los 16 puntos de una diagonal, a partir del punto A del caracter HL
+C 0xA50C las ocho lineas de arriba
+C 0xA510 el bufer
+C 0xA515 y a la pantalla
+C 0xA519 el caracter de abajo a la izquierda
+C 0xA51E las ocho enteras
+L 0xA52F lee_diagonal Lee un caracter y le invierte un punto por linea, salvo en la linea 7 - A
+C 0xA531 para leer
+C 0xA537 un punto por linea
+C 0xA540 la que no se toca
+C 0xA545 invertida
+C 0xA549 tal cual
+D 0xA551 0xA559 puntos Un punto por linea, de derecha a izquierda
+F 0xA551 8
+L 0xA559 raya_de_viga Una raya de 24 puntos a partir del punto A del caracter DE: los extremos se invierten y el centro se llena con A'
+C 0xA55D lo que cae en el primer caracter
+C 0xA565 para leer mas tarde
+C 0xA56B deja tiempo al VDP
+C 0xA56F lee lo que hay
+C 0xA571 invierte su parte
+C 0xA574 y lo escribe
+C 0xA581 el color liso del centro
+C 0xA586 el segundo caracter
+C 0xA592 lleno
+C 0xA599 el tercero
+C 0xA5A9 el cuarto
+C 0xA5AE para leer
+C 0xA5BA la tabla
+C 0xA5BE diez mas alla: lo que cae en el ultimo
+C 0xA5C2 y lo escribe
+D 0xA5D0 0xA5E2 bordes Para cada punto del caracter, lo que queda a su derecha y lo que queda a su izquierda
+F 0xA5D0 9
+L 0xA5E2 borde_entero Escribe el borde diagonal de una viga: ocho lineas del caracter HL y ocho del de abajo a la izquierda, con la tabla DE
+C 0xA5E4 el punto por el que va
+C 0xA5E6 las lineas de arriba
+C 0xA5EA el caracter de abajo a la izquierda
+L 0xA5F6 ocho_del_borde Ocho lineas de la tabla DE; en la linea 8 - B, un cero
+C 0xA5F6 para escribir
+C 0xA601 cual
+C 0xA604 ocho lineas
+C 0xA609 el cero
+C 0xA612 de la tabla
+L 0xA61C pinta_agujero Una lista de trozos: cuantos, y de cada uno lo que hay que saltar, cuantos bytes y los bytes
+C 0xA61C cuantos trozos
+C 0xA621 salta
+C 0xA626 y lo escribe
+C 0xA62A el siguiente
+L 0xA62D escribe_trozo A bytes de DE en la VRAM HL; el primero dice cuantos
+C 0xA62D cuantos
+L 0xA630 copia_a_vram B bytes de DE en la VRAM HL
+C 0xA630 para escribir
+C 0xA63F tiempo para el VDP
+B 0xA645 ===== UN PUNTO DE UNA VIGA =====
+L 0xA645 tumbada_hacia_el_final Un punto a la derecha
+C 0xA64B su sitio en la VRAM
+C 0xA652 uno menos por andar
+C 0xA655 ha llegado
+C 0xA658 su X en el piso
+C 0xA667 el punto del caracter
+C 0xA669 ya no esta al principio
+C 0xA66F lo que ha andado
+C 0xA675 los siete primeros puntos: el caracter es tambien de lo de al lado
+C 0xA67B borde izquierdo: el caracter entero
+C 0xA685 borde izquierdo: solo la diagonal
+C 0xA688 su otro extremo
+C 0xA68F lo que le queda
+C 0xA692 los siete ultimos
+C 0xA698 borde derecho: el caracter entero
+C 0xA6A2 borde derecho: solo la diagonal
+L 0xA6A5 agujeros_tumbada Pinta los agujeros de una viga tumbada: uno al principio y otro al final
+C 0xA6A6 dos bytes por punto del caracter
+C 0xA6AE la lista que toca
+C 0xA6B4 el primero
+C 0xA6B9 lo que mide
+C 0xA6BC una sola casilla
+C 0xA6BE uno nada mas
+C 0xA6C3 el de la ultima casilla
+L 0xA6C6 llega_al_final Parada al final
+C 0xA6C6 parada al final
+C 0xA6CA la proxima vez, de vuelta
+L 0xA6D1 tumbada_hacia_el_principio Un punto a la izquierda
+C 0xA6DE uno menos por andar
+C 0xA6E1 ha llegado
+C 0xA6E4 su X en el piso
+C 0xA6F3 el punto del caracter
+C 0xA6F5 ya no esta al final
+C 0xA6FB lo que le queda
+C 0xA6FE los siete ultimos
+C 0xA704 borde izquierdo: el caracter entero
+C 0xA70E borde izquierdo: solo la diagonal
+C 0xA711 su otro extremo
+C 0xA71B lo que ha andado
+C 0xA71E los siete primeros
+C 0xA724 borde derecho: el caracter entero
+C 0xA72E borde derecho: solo la diagonal
+L 0xA734 un_punto_antes Los agujeros, para una viga que va hacia atras
+L 0xA73E llega_al_principio Parada al principio
+C 0xA73E parada al principio
+C 0xA742 la proxima vez, hacia el final
+L 0xA746 descansa La tumbada se queda parada un cuadro de los suyos por cada punto que mide
+C 0xA746 otra vez todo por andar
+C 0xA74C 24, 48 o 72
+L 0xA753 de_pie_hacia_el_final Un punto hacia abajo
+C 0xA753 uno menos por andar
+C 0xA756 ha llegado
+C 0xA759 su Y en el piso
+C 0xA766 su sitio en la VRAM
+C 0xA76C la linea de debajo
+C 0xA76E la primera del caracter
+C 0xA770 no
+C 0xA773 la fila de caracteres de abajo, uno a la izquierda
+C 0xA77D ya no esta al principio
+C 0xA786 la raya de arriba se borra
+C 0xA78F dos filas de caracteres por casilla que mide
+C 0xA79B la linea que hay debajo de la viga
+C 0xA7A9 tiempo para el VDP
+C 0xA7AE llena
+C 0xA7B1 la raya de abajo se pinta
+L 0xA7B4 agujeros_de_pie Pinta los agujeros de una viga de pie: arriba y abajo
+C 0xA7B6 dos bytes por punto
+C 0xA7BA la lista que toca
+C 0xA7C4 el primero
+C 0xA7C9 lo que mide
+C 0xA7CD una casilla: uno nada mas
+C 0xA7D1 la ultima casilla
+C 0xA7D5 el segundo
+C 0xA7D8 parada al final
+C 0xA7DC la proxima vez, hacia arriba
+C 0xA7E7 y a descansar
+L 0xA7EA de_pie_hacia_el_principio Un punto hacia arriba
+C 0xA7EA uno menos por andar
+C 0xA7ED ha llegado
+C 0xA7F0 su Y en el piso
+C 0xA7FD su sitio en la VRAM
+C 0xA803 la linea de encima
+C 0xA809 sigue en el mismo caracter
+C 0xA80D la fila de caracteres de arriba, uno a la derecha
+C 0xA812 ya no esta al final
+C 0xA821 llena
+C 0xA824 la raya de arriba se pinta
+C 0xA82A dos filas por casilla que mide
+C 0xA836 la linea que hay debajo de la viga
+C 0xA844 tiempo para el VDP
+C 0xA849 vacia
+C 0xA84C la raya de abajo se borra
+L 0xA84F un_punto_antes_de_pie Los agujeros, para una viga que va hacia atras
+C 0xA851 la linea de encima
+C 0xA859 la fila de caracteres de arriba
+L 0xA862 llega_arriba Parada al principio
+C 0xA862 parada al principio
+C 0xA866 la proxima vez, hacia abajo
+C 0xA870 la linea de encima
+L 0xA871 guarda_y_descansa Su sitio, y a esperar segun lo que mide
+C 0xA877 otra vez todo por andar
+C 0xA880 las casillas que mide
+C 0xA885 la tabla
+C 0xA88A 16, 32 o 48 de sus cuadros
+D 0xA88E 0xA892 descansos_de_pie Lo que espera parada una viga de pie de una, dos o tres casillas
+F 0xA88E 4
+D 0xA892 0xA8A2 agujeros_de_pie_indice Una lista por cada punto del caracter
+F 0xA892 w8
+D 0xA8A2 0xA931 agujeros_de_pie_listas El agujero de 8 x 6 puntos, corrido de linea en linea
+D 0xA931 0xA941 agujeros_tumbada_indice Una lista por cada punto del caracter
+F 0xA931 w8
+D 0xA941 0xA9D1 agujeros_tumbada_listas El mismo agujero, corrido de punto en punto
+D 0xA9D1 0xA9D7 niveles_de_salida 0, 8 y 16 en binario y en BCD: el nivel de antes de cada opcion del menu
+F 0xA9D1 3
+B 0xA9D7 ===== LAS VEINTE PLANTAS =====
+B 0xA9D7 Tres cantidades y dos bytes por viga (ver 0x91B4): primero las tumbadas y despues las de pie.
+D 0xA9D7 0xAA01 planta_1 Planta un solo piso, nivel 1; un solo piso, nivel 2; de abajo 7
+F 0xA9D7 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xAA01 0xAA2B planta_2 Planta un solo piso, nivel 3; un solo piso, nivel 4; de abajo 8
+F 0xAA01 3,2,2,2,2,2,2,2,2,2,2,3,2
+D 0xAA2B 0xAA55 planta_3 Planta de arriba 5
+F 0xAA2B 3,2,2,2,2,2,2,2,2,2,2,3,2
+D 0xAA55 0xAA7D planta_4 Planta de abajo 1
+F 0xAA55 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xAA7D 0xAAA7 planta_5 Planta de en medio 1
+F 0xAA7D 3,2,2,2,2,2,2,2,2,2,2,3,2
+D 0xAAA7 0xAAD1 planta_6 Planta de arriba 1
+F 0xAAA7 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xAAD1 0xAAFB planta_7 Planta de abajo 2
+F 0xAAD1 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xAAFB 0xAB25 planta_8 Planta de en medio 2
+F 0xAAFB 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xAB25 0xAB4F planta_9 Planta de arriba 2
+F 0xAB25 3,2,2,2,2,2,2,2,2,3,2
+D 0xAB4F 0xAB79 planta_10 Planta de abajo 3
+F 0xAB4F 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xAB79 0xABA3 planta_11 Planta de en medio 3
+F 0xAB79 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xABA3 0xABCB planta_12 Planta de arriba 6
+F 0xABA3 3,2,2,2,2,2,2,2,2,3,2
+D 0xABCB 0xABF3 planta_13 Planta de abajo 4
+F 0xABCB 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xABF3 0xAC1D planta_14 Planta de arriba 7
+F 0xABF3 3,2,2,2,2,2,2,2,2,2,2,3,2
+D 0xAC1D 0xAC43 planta_15 Planta de abajo 5
+F 0xAC1D 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xAC43 0xAC6B planta_16 Planta de en medio 4
+F 0xAC43 3,2,2,2,2,2,2,2,2,3,2
+D 0xAC6B 0xAC95 planta_17 Planta de arriba 3
+F 0xAC6B 3,2,2,2,2,2,2,2,2,2,2,3,2
+D 0xAC95 0xACB9 planta_18 Planta de abajo 6
+F 0xAC95 3,2,2,2,2,2,2,2,2,3,2
+D 0xACB9 0xACE3 planta_19 Planta de arriba 4
+F 0xACB9 3,2,2,2,2,2,2,2,2,2,3,2
+D 0xACE3 0xAD07 planta_20 Planta de arriba 8
+F 0xACE3 3,2,2,2,2,2,2,3,2
+D 0xAD07 0xAD0F plantas_un_piso Niveles 1 a 4
+F 0xAD07 w4
+D 0xAD0F 0xAD1F plantas_de_arriba El ultimo piso; en los niveles 1 a 8, solo las cuatro primeras
+F 0xAD0F w4
+D 0xAD1F 0xAD2F plantas_de_abajo El primer piso; en los niveles 1 a 8, solo las cuatro primeras
+F 0xAD1F w4
+D 0xAD2F 0xAD37 plantas_de_en_medio El segundo piso de tres
+F 0xAD2F w4
+B 0xAD37 ===== EL OBRERO =====
+B 0xAD37 Reloj 5. +0 (E175): bit 3, el pie; 5, pasando de una viga a otra; 6, se ha movido; 7, probando si puede pasar. +5 (E17A), lo que
+B 0xAD37 toca: bit 7, la viga es tumbada; 5 y 6, justo en el principio o en el final; 3 y 4, encima del primer agujero o del segundo;
+B 0xAD37 1, entre las dos puntas; 2, fuera por poco.
+L 0xAD37 un_cuadro_del_obrero La viga que pisa, lo que se mueve con ella, el boton y la palanca
+C 0xAD3B la casilla
+C 0xAD3E que toca
+C 0xAD41 su viga
+C 0xAD45 la viga lo lleva
+C 0xAD48 el boton
+C 0xAD4B la palanca
+L 0xAD4E coloca_al_obrero De la Y y la X del obrero salen las de sus ocho sprites, y sus dibujos segun hacia donde mira
+C 0xAD51 la Y
+C 0xAD5A la X
+C 0xAD63 hacia donde mira
+C 0xAD66 abajo: el primer juego
+C 0xAD68 32 dibujos por sentido
+C 0xAD6C ocho sprites
+C 0xAD71 cuatro bytes cada uno
+C 0xAD76 el dibujo siguiente
+L 0xAD7A reparte_siete Los otros siete sprites, sumando la tabla HL
+C 0xAD7A el primero
+C 0xAD81 lo que se separa
+D 0xAD87 0xAD8E x_del_obrero Lo que se suma a la X de un sprite para el siguiente
+D 0xAD8E 0xAD95 y_del_obrero Lo que se suma a la Y
+L 0xAD95 lo_lleva_la_viga El obrero se mueve con la viga que pisa
+C 0xAD98 las vigas, paradas
+C 0xAD9B en que clase de viga esta
+C 0xADA4 este cuadro no les toca a las tumbadas
+C 0xADAA parada en una punta
+C 0xADAD hacia el final
+C 0xADB9 este no les toca a las de pie
+C 0xADBF parada en una punta
+C 0xADC2 hacia abajo
+L 0xADCB obrero_mas_x Un punto a la derecha
+C 0xADCE el sprite
+C 0xADCF su X en el piso
+C 0xADD9 el punto de la casilla
+C 0xADDC de 1 a 24
+C 0xADDE vuelve al primero
+C 0xADE0 la casilla de la derecha
+L 0xADE8 obrero_menos_x Un punto a la izquierda
+C 0xADEB el sprite
+C 0xADEC su X en el piso
+C 0xADF6 el punto de la casilla
+C 0xADFB vuelve al ultimo
+C 0xADFD la casilla de la izquierda
+L 0xAE05 obrero_mas_y Un punto hacia abajo en el piso: en la pantalla, uno abajo y otro a la izquierda
+C 0xAE08 la X del sprite
+C 0xAE0C la Y
+C 0xAE0D su Y en el piso
+C 0xAE18 de 1 a 16
+C 0xAE1C vuelve al primero
+C 0xAE1E la casilla de debajo
+L 0xAE29 obrero_menos_y Un punto hacia arriba en el piso: en la pantalla, uno arriba y otro a la derecha
+C 0xAE2C la X del sprite
+C 0xAE30 la Y
+C 0xAE31 su Y en el piso
+C 0xAE40 vuelve al ultimo
+C 0xAE42 la casilla de encima
+L 0xAE4F se_ha_movido Lo apunta y deja HL en la X del sprite
+B 0xAE57 ===== ATORNILLAR Y DESATORNILLAR =====
+L 0xAE57 boton Con el boton recien apretado, encima de un agujero y con la viga parada en una punta: pone o quita el tornillo
+C 0xAE5A El obrero, parado
+C 0xAE60 uno de cada dos cuadros
+C 0xAE63 el boton
+C 0xAE6D suelto: el proximo vale
+C 0xAE74 una viga fija no lleva tornillos
+C 0xAE7A en marcha no se puede
+C 0xAE7E encima de un agujero
+C 0xAE80 no
+C 0xAE87 aun no lo ha soltado
+C 0xAE8A ya no hay palanca en este cuadro
+C 0xAE8B la viga echara a andar en cuanto pueda
+C 0xAE8F lo siguiente: dar vueltas
+C 0xAE95 hacia donde miraba
+C 0xAE9E un solo agujero
+C 0xAEA2 siempre es el primero
+C 0xAEAC si estaba puesto, lo quita; si no, lo pone
+C 0xAEB1 lo ha quitado
+C 0xAEB3 el sonido 1
+C 0xAEB8 veinte vueltas
+C 0xAEBD en la punta que no es
+C 0xAEC0 no cobra
+C 0xAEC2 lo que vale
+C 0xAEC8 al dinero
+C 0xAECB y se ve
+C 0xAED0 el sonido 2
+C 0xAED5 35 vueltas: quitarlo cuesta mas
+C 0xAEDD estaba mal: no pierde nada
+C 0xAEDF lo que vale
+C 0xAEE5 sin parar si se lleva uno
+C 0xAEE7 fuera del dinero
+C 0xAEED el sitio de la viga en la VRAM
+C 0xAEF6 a la primera linea de su caracter
+C 0xAEFA la ultima linea de ese caracter en los colores
+C 0xAEFF tumbada
+L 0xAF01 tornillos_de_pie El color de los agujeros de una viga de pie; HL = los colores de su primer caracter
+C 0xAF05 fija, no los tiene
+C 0xAF06 el primero
+C 0xAF0C azul: hueco
+C 0xAF19 puesto
+C 0xAF1C las casillas que mide
+C 0xAF20 una: no hay mas
+C 0xAF21 dos filas por casilla
+C 0xAF27 el segundo
+C 0xAF2D azul: hueco
+C 0xAF36 puesto
+L 0xAF3A mal_puesta Con acarreo, si la viga IY no esta en la punta que dice el plano
+C 0xAF3E sin plano, siempre esta bien
+C 0xAF3F la quiere al final
+C 0xAF45 al principio: ahi esta
+C 0xAF4A no
+C 0xAF4C al final: ahi esta
+C 0xAF51 no
+L 0xAF53 tornillos_tumbada El color de los agujeros de una viga tumbada
+C 0xAF57 fija
+C 0xAF58 el primero
+C 0xAF5E azul: hueco
+C 0xAF6B puesto
+C 0xAF6E lo que mide
+C 0xAF71 una casilla: no hay mas
+C 0xAF77 al ultimo caracter
+C 0xAF78 el segundo
+C 0xAF7E azul: hueco
+C 0xAF87 puesto
+L 0xAF89 color_del_tornillo Negro, si esta bien; rojo, si la viga no es de esa punta. Y a veces lleva premio
+C 0xAF8D sin plano: negro
+C 0xAF8F la quiere al final
+C 0xAF95 al principio: ahi esta
+C 0xAF9B rojo
+C 0xAFA0 al final: ahi esta
+C 0xAFA6 rojo
+C 0xAFAB el juego sin reloj
+C 0xAFAE no da premios
+C 0xAFB2 al montar el piso, tampoco
+C 0xAFB9 un numero al azar
+C 0xAFBD los que no dan premio: 240 de 256 al empezar
+C 0xAFC1 sin premio
+C 0xAFC3 el tornillo que se pinta
+C 0xAFC4 no es el que se acaba de poner
+C 0xAFCA ya hay un premio pendiente
+C 0xAFD1 el reloj 4, en marcha
+C 0xAFD7 que agujero
+C 0xAFDA donde esta su color
+C 0xAFDD que viga
+C 0xAFE6 en que punta
+C 0xAFEB dentro de 224 cuadros
+C 0xAFF0 en que piso
+C 0xAFF6 y donde estaba el obrero
+C 0xAFFE negro
+C 0xB001 el proximo tornillo tiene mas suerte: dos de 256
+L 0xB009 pinta_tornillo Los tres colores de DE en las tres lineas del agujero
+C 0xB00A la primera
+C 0xB00D el caracter de abajo a la izquierda
+C 0xB011 la segunda
+C 0xB015 la tercera
+D 0xB01A 0xB029 colores_tornillo Tres lineas de cada: negro, rojo, amarillo, verde y azul (sin tornillo)
+F 0xB01A 3
+L 0xB029 un_color Un byte de DE en la VRAM HL
+C 0xB039 tiempo para el VDP
+B 0xB03C ===== LA PALANCA =====
+L 0xB03C mueve_al_obrero El obrero anda tres puntos de cada cuatro cuadros
+C 0xB041 parado por el tiempo
+C 0xB047 en que viga esta
+C 0xB04D en la de pie, el cuadro en que no se mueve
+C 0xB053 en la tumbada, igual
+C 0xB05A el cuadro en que se mueve la viga
+C 0xB05B solo uno de cada dos
+C 0xB063 recien pasado de una viga a otra
+C 0xB06A solo las direcciones que tocan
+C 0xB077 ya valen todas
+C 0xB07D quieto
+C 0xB08D que toca
+C 0xB094 arriba o abajo
+C 0xB099 izquierda o derecha
+C 0xB09D las dos a la vez: primero, la direccion de su viga
+C 0xB0A7 arriba
+C 0xB0AC abajo
+C 0xB0AF esta pasando a otra viga
+C 0xB0B5 ha avanzado: vale
+C 0xB0BB no puede: quieto y prueba con la otra
+C 0xB0C5 derecha
+C 0xB0CA izquierda
+C 0xB0CD en la tumbada, primero izquierda o derecha
+C 0xB0E3 no puede: prueba con la otra
+C 0xB0ED abajo
+C 0xB0F2 arriba
+C 0xB0F5 pasando: anda en el sitio
+C 0xB0FB anda
+C 0xB103 una sola direccion
+C 0xB10C derecha
+C 0xB111 izquierda
+C 0xB114 arriba
+C 0xB119 abajo
+C 0xB11C pasando: anda en el sitio
+C 0xB122 anda
+C 0xB129 no puede: quieto
+L 0xB12B paso_en_el_sitio Cambia de pie en cada cuadro
+C 0xB12B las posturas con un pie
+C 0xB131 el otro
+C 0xB13A las del otro
+L 0xB13F obrero_quieto La postura de en medio, mirando hacia donde mira
+L 0xB142 pon_postura La de la tabla HL que toca a su sentido
+C 0xB14E el dibujo que se copiara a la VRAM
+C 0xB152 el paso siguiente, enseguida
+C 0x809C por donde va, arriba
+C 0x80DE por donde va, arriba
+C 0x80EE por donde va, arriba
+C 0x8128 por donde va, arriba
+C 0x8153 por donde va, arriba
+C 0x8178 por donde va, arriba
+C 0x819E por donde va, arriba
+C 0x81BC por donde va la melodia
+C 0x81BF por donde va, arriba
+C 0x8223 el sonido
+C 0x822B el sonido
+C 0x823F la duracion
+C 0x8266 el cambio de volumen
+C 0x829B atenuacion y periodo
+C 0x82CE el sonido
+C 0x832A el sonido
+C 0x8349 la voz del canal B
+C 0x8352 la voz del canal C
+C 0x8378 la voz del canal A
+C 0x837B la voz del canal B
+C 0x837E la voz del canal C
+C 0x83A9 el azar
+C 0x840A la espera del boton
+C 0x8417 la espera del boton
+C 0x841B bit 7, mando usado; 4 y 5, botones
+C 0x8421 la espera del boton
+C 0x8426 bit 7, mando usado; 4 y 5, botones
+C 0x8435 bit 7, mando usado; 4 y 5, botones
+C 0x844F bit 7, mando usado; 4 y 5, botones
+C 0x8492 la tecla
+C 0x84A9 el reloj de la hora
+C 0x84AC la tecla
+C 0x84FD la copia del registro 0
+C 0x8518 el azar
+C 0x852A el azar
+C 0x8554 la copia a la pantalla
+C 0x8565 la rutina del reloj 1
+C 0x858C las decenas de segundo
+C 0x8592 con interrupciones
+C 0x85AC el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x85B4 como va cada piso
+C 0x85C6 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x85E1 su rutina, arriba
+C 0x85E5 la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x85FC bit 0, la tecla sigue apretada
+C 0x8614 1, sin sonido
+C 0x8632 bit 0, la tecla sigue apretada
+C 0x863E bit 0, la tecla sigue apretada
+C 0x8655 la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x8663 el reloj 5: el obrero
+C 0x867D el piso que se ve
+C 0x8681 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x8689 lo que se corre la casilla al cambiar de piso
+C 0x8692 el piso que se ve
+C 0x8696 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x86DA el otro A
+C 0x86E2 y vuelve a lo que se estuviera haciendo
+C 0x86E4 1, hay algo que copiar
+C 0x86EA 1, hay algo que copiar
+C 0x870E a la VRAM
+C 0x8710 la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x871C los sprites
+C 0x8722 a la VRAM
+C 0x8743 las doce tapaderas
+C 0x874B a la VRAM
+C 0x8752 a la VRAM
+C 0x8758 a quien le toca
+C 0x875E el mando 1
+C 0x876E no la escribe nadie
+C 0x8774 el mando
+C 0x8778 el mando
+C 0x8782 el reloj de la hora
+C 0x8785 el reloj de la hora
+C 0x8789 el reloj de la hora
+C 0x87D4 cada cuantos cuadros
+C 0x87E0 su rutina
+C 0x87F6 el paso del letrero
+C 0x87FE la Y del arco iris
+C 0x8801 al VDP
+C 0x880B cuanto le falta al reloj 0
+C 0x884D el paso del letrero
+C 0x8857 cuanto le falta al reloj 0
+C 0x885D el juego: 0, sin reloj
+C 0x8862 1, dos jugadores
+C 0x888A la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x8891 cada cuanto va el reloj 0
+C 0x8894 lo hundido que esta el obrero
+C 0x88A6 cuanto le falta al reloj 0
+C 0x88AC las vidas
+C 0x88C1 las vueltas que quedan
+C 0x88CA las vueltas que quedan
+C 0x88DC las vidas
+C 0x88E9 lo hundido que esta el obrero
+C 0x890C hacia donde mira el obrero
+C 0x893B el ultimo piso
+C 0x8959 la ultima de arriba
+C 0x8965 la ultima de en medio
+C 0x898C el juego: 0, sin reloj
+C 0x8995 las decenas de segundo
+C 0x899E la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x89AE los centavos del marcador
+C 0x89B4 el reloj 3: el plano
+C 0x89B9 cuanto le falta al reloj 3
+C 0x89C3 cuanto le falta al ascensor
+C 0x89C9 la rutina del ascensor
+C 0x89D0 la rutina del ascensor
+C 0x89D6 cada cuanto va el ascensor
+C 0x89D9 cuanto le falta al ascensor
+C 0x89E1 el reloj 3: el plano
+C 0x89E6 la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x89EC el juego: 0, sin reloj
+C 0x89F6 las decenas de segundo
+C 0x8A00 el reloj 5: el obrero
+C 0x8A08 los cuadros del segundo
+C 0x8A0C los segundos
+C 0x8A0F las decenas de segundo
+C 0x8A17 los minutos
+C 0x8A1A bit 5, el obrero parado; bit 6, el boton sigue apretado
+C 0x8A3D la rutina del obrero
+C 0x8A42 cada cuanto va el obrero
+C 0x8A58 la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x8A5F el reloj 3: el plano
+C 0x8A66 cada cuanto va el reloj 0
+C 0x8A6C la rutina del reloj 0
+C 0x8A86 bit 5, el obrero parado; bit 6, el boton sigue apretado
+C 0x8A8B el reloj 1: las vigas
+C 0x8A90 la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x8AA4 los cuadros del segundo
+C 0x8ABF los segundos
+C 0x8AEA la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x8AF0 cual de las cuatro melodias
+C 0x8AFD la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x8BA6 a la VRAM
+C 0x8BE7 el otro A
+C 0x8BE8 al VDP
+C 0x8C30 el piso que se ve
+C 0x8C67 al VDP
+C 0x8C73 al VDP
+C 0x8C81 abajo del todo
+C 0x8C87 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x8C90 el reloj 5: el obrero
+C 0x8C9E lo hundido que esta el ascensor
+C 0x8CA5 de paso
+C 0x8CAF el reloj 5: el obrero
+C 0x8CBE cuantos faltan
+C 0x8CC2 el reloj 5: el obrero
+C 0x8CCC el reloj 5: el obrero
+C 0x8CD1 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x8CEA lo hundido que esta el ascensor
+C 0x8CF0 la rutina del ascensor
+C 0x8CF9 la Y del obrero
+C 0x8D18 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x8D2B lo hundido que esta el ascensor
+C 0x8D32 de paso
+C 0x8D45 cuantos faltan
+C 0x8D53 la Y del obrero
+C 0x8D7A al VDP
+C 0x8D7C tiempo para el VDP
+C 0x8D7D tiempo para el VDP
+C 0x8D8A abajo del todo
+C 0x8D9D el color del techo
+C 0x8DA4 lo hundido que esta el ascensor
+C 0x8DAE la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x8DB6 de paso
+C 0x8DC2 de paso
+C 0x8DC5 lo hundido que esta el ascensor
+C 0x8DD5 tiempo para el VDP
+C 0x8DD6 tiempo para el VDP
+C 0x8DD7 al VDP
+C 0x8DD9 lo hundido que esta el ascensor
+C 0x8DE8 la Y del segundo trozo del techo
+C 0x8DF1 la Y del ascensor
+C 0x8DF4 al VDP
+C 0x8E07 de paso
+C 0x8E0A al VDP
+C 0x8E0C tiempo para el VDP
+C 0x8E0D tiempo para el VDP
+C 0x8E46 el otro A
+C 0x8E48 al VDP
+C 0x8E4B tiempo para el VDP
+C 0x8E9B las vidas
+C 0x8EA2 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x8EBE la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x8EED lo hundido que esta el ascensor
+C 0x8EF7 el punto de la casilla, en X
+C 0x8EFC el punto de la casilla, en Y
+C 0x8F02 la X del obrero en el piso
+C 0x8F08 la Y del obrero en el piso
+C 0x8F0E la casilla del obrero
+C 0x8F14 a cero
+C 0x8F1C como va cada piso
+C 0x8F1F los pisos 3 y 4
+C 0x8F23 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x8F34 el piso que se ve
+C 0x8F44 el piso que se ve
+C 0x8F50 el ultimo piso
+C 0x8F5A el piso del ascensor
+C 0x8F5D el ultimo piso
+C 0x8F61 los premios que quedan en el edificio
+C 0x8F69 los cuadros del segundo
+C 0x8F6E el nivel
+C 0x8F7D 1, sin plano
+C 0x8F92 el piso que se ve
+C 0x8FB7 el dinero
+C 0x8FC2 la partida del que espera
+C 0x8FCD de paso
+C 0x8FD8 1, dos jugadores
+C 0x8FE1 el piso que se ve
+C 0x9013 el ultimo piso
+C 0x9019 el piso que se ve
+C 0x9027 cuantas pasarelas
+C 0x902C el piso que se ve
+C 0x9039 cuantas pasarelas
+C 0x9042 de la VRAM
+C 0x9073 las vigas tumbadas
+C 0x907D a la VRAM
+C 0x908C a la VRAM
+C 0x90A1 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x90B5 el mapa del piso
+C 0x90BB el mapa del piso
+C 0x9117 la Y del ascensor
+C 0x911A el nivel, en BCD
+C 0x9125 el nivel, en BCD
+C 0x9136 el nivel, en BCD
+C 0x9158 la Y del arco iris
+C 0x915D el reloj 3: el plano
+C 0x916C el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x9177 la casilla del obrero
+C 0x917B el reloj 5: el obrero
+C 0x918A como corregir la X
+C 0x9190 la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x91A3 el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x91D2 recorrido y largo
+C 0x91DB recorrido y largo
+C 0x91EB recorrido y largo
+C 0x91F5 el azar
+C 0x9202 casilla y punta
+C 0x9232 recorrido y largo
+C 0x9248 casilla y punta
+C 0x927A de paso
+C 0x9293 de paso
+C 0x9299 el grupo de niveles
+C 0x92C1 el ultimo piso
+C 0x92DE las vigas tumbadas
+C 0x92F4 el mapa del piso
+C 0x931A el estado de la viga
+C 0x9322 su casilla
+C 0x9327 el mapa del piso
+C 0x932B su recorrido
+C 0x9362 la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x936D cuantos relojes corren
+C 0x9372 la opcion de nivel
+C 0x93A9 el nivel
+C 0x93B4 el nivel, en BCD
+C 0x93B7 el nivel del otro, en BCD
+C 0x93BE el nivel
+C 0x9420 las decenas de segundo por piso
+C 0x943A la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x9449 1, dos jugadores
+C 0x9460 bit 0, la tecla sigue apretada
+C 0x9476 a quien le toca
+C 0x96A2 el reloj 0: el tiempo
+C 0x96BD a la VRAM
+C 0x96C0 al VDP
+C 0x96C2 al VDP
+C 0x96C4 al VDP
+C 0x96F4 cuadros con la palanca a medias
+C 0x9733 la partida: bit 0, sin reloj; 1, presentacion; 2, otro edificio; 6, cobrando; 7, hundiendose
+C 0x9E03 las vigas de pie
+C 0x9E11 1, sin plano
+C 0x9E33 el estado de su reloj
+C 0x9E3D el piso que se ve
+C 0x9E43 como va cada piso
+C 0x9E4E el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0x9E8C 1, sin plano
+C 0x9EA0 1, sin plano
+C 0x9EAC lo que toca el obrero
+C 0x9EF1 cuantas de pie, en B
+C 0x9F54 su casilla
+C 0x9F67 su recorrido
+C 0x9FD8 tiempo para el VDP
+C 0xA007 tiempo para el VDP
+C 0xA008 tiempo para el VDP
+C 0xA017 el piso que se ve
+C 0xA069 tiempo para el VDP
+C 0xA06A tiempo para el VDP
+C 0xA4A1 pares, las tumbadas; impares, las de pie
+C 0xA4E8 los cuadros hasta su paso
+C 0xA4ED los cuadros hasta su paso
+C 0xA524 de paso
+C 0xA53A de paso
+C 0xA559 tiempo para el VDP
+C 0xA55A tiempo para el VDP
+C 0xA55B tiempo para el VDP
+C 0xA56C tiempo para el VDP
+C 0xA56D tiempo para el VDP
+C 0xA56E tiempo para el VDP
+C 0xA57B al VDP
+C 0xA583 el otro A
+C 0xA58E al VDP
+C 0xA594 tiempo para el VDP
+C 0xA595 tiempo para el VDP
+C 0xA596 tiempo para el VDP
+C 0xA5A1 al VDP
+C 0xA5AA tiempo para el VDP
+C 0xA5AB tiempo para el VDP
+C 0xA5AC tiempo para el VDP
+C 0xA5AD tiempo para el VDP
+C 0xA5B4 tiempo para el VDP
+C 0xA5B5 tiempo para el VDP
+C 0xA5B6 tiempo para el VDP
+C 0xA5C9 al VDP
+C 0xA5FD al VDP
+C 0xA60B tiempo para el VDP
+C 0xA60C tiempo para el VDP
+C 0xA611 el otro A
+C 0xA613 al VDP
+C 0xA615 el otro A
+C 0xA616 tiempo para el VDP
+C 0xA617 tiempo para el VDP
+C 0xA637 al VDP
+C 0xA63C al VDP
+C 0xA640 tiempo para el VDP
+C 0xA641 tiempo para el VDP
+C 0xA645 su sitio en la VRAM
+C 0xA648 su sitio en la VRAM, abajo
+C 0xA64C su sitio en la VRAM
+C 0xA64F su sitio en la VRAM, abajo
+C 0xA65B su sitio en el piso, arriba
+C 0xA65F su sitio en el piso
+C 0xA662 su sitio en el piso, arriba
+C 0xA672 lo que le queda por andar
+C 0xA6D1 su sitio en la VRAM
+C 0xA6D4 su sitio en la VRAM, abajo
+C 0xA6D8 su sitio en la VRAM
+C 0xA6DB su sitio en la VRAM, abajo
+C 0xA6E7 su sitio en el piso, arriba
+C 0xA6EB su sitio en el piso
+C 0xA6EE su sitio en el piso, arriba
+C 0xA718 su recorrido
+C 0xA749 lo que le queda por andar
+C 0xA74F los cuadros hasta su paso
+C 0xA75C su sitio en el piso, arriba
+C 0xA760 su sitio en el piso
+C 0xA763 su sitio en el piso, arriba
+C 0xA769 su sitio en la VRAM, abajo
+C 0xA777 su sitio en la VRAM
+C 0xA77A su sitio en la VRAM, abajo
+C 0xA785 el otro A
+C 0xA788 el otro A
+C 0xA78C lo que mide
+C 0xA7AA tiempo para el VDP
+C 0xA7AB tiempo para el VDP
+C 0xA7AC tiempo para el VDP
+C 0xA7AD el otro A
+C 0xA7B0 el otro A
+C 0xA7E0 su sitio en la VRAM
+C 0xA7E3 su sitio en la VRAM, abajo
+C 0xA7F3 su sitio en el piso, arriba
+C 0xA7F7 su sitio en el piso
+C 0xA7FA su sitio en el piso, arriba
+C 0xA800 su sitio en la VRAM, abajo
+C 0xA816 su sitio en la VRAM
+C 0xA819 su sitio en la VRAM, abajo
+C 0xA820 el otro A
+C 0xA823 el otro A
+C 0xA827 lo que mide
+C 0xA845 tiempo para el VDP
+C 0xA846 tiempo para el VDP
+C 0xA847 tiempo para el VDP
+C 0xA848 el otro A
+C 0xA84B el otro A
+C 0xA86A su sitio en la VRAM
+C 0xA86D su sitio en la VRAM, abajo
+C 0xA871 su sitio en la VRAM
+C 0xA874 su sitio en la VRAM, abajo
+C 0xA87A lo que le queda por andar
+C 0xAD37 probando a pasar
+C 0xAD60 hacia donde mira el obrero
+C 0xAD6E el dibujo del obrero
+C 0xAD95 el reloj 1: las vigas
+C 0xADA1 pares, las tumbadas; impares, las de pie
+C 0xADA7 el estado de la viga
+C 0xADB6 pares, las tumbadas; impares, las de pie
+C 0xADBC el estado de la viga
+C 0xADD3 la X del obrero en el piso
+C 0xADD6 el punto de la casilla, en X
+C 0xADE4 la casilla del obrero
+C 0xADF0 la X del obrero en el piso
+C 0xADF3 el punto de la casilla, en X
+C 0xAE01 la casilla del obrero
+C 0xAE09 la Y del obrero
+C 0xAE11 la Y del obrero en el piso
+C 0xAE14 el punto de la casilla, en Y
+C 0xAE25 la casilla del obrero
+C 0xAE2D la Y del obrero
+C 0xAE35 la Y del obrero en el piso
+C 0xAE38 el punto de la casilla, en Y
+C 0xAE4B la casilla del obrero
+C 0xAE4F se ha movido
+C 0xAE53 la X del obrero
+C 0xAE57 bit 5, el obrero parado; bit 6, el boton sigue apretado
+C 0xAE5D pares, las tumbadas; impares, las de pie
+C 0xAE6A bit 5, el obrero parado; bit 6, el boton sigue apretado
+C 0xAE70 fija
+C 0xAE75 el estado de la viga
+C 0xAE7B lo que toca el obrero
+C 0xAE82 bit 5, el obrero parado; bit 6, el boton sigue apretado
+C 0xAE98 el sentido, guardado
+C 0xAE9B el estado de la viga
+C 0xAEA4 el primer agujero
+C 0xAEA8 el segundo agujero
+C 0xAEAD el estado de la viga
+C 0xAEBA las vueltas que quedan
+C 0xAEC5 los centavos del marcador
+C 0xAED7 las vueltas que quedan
+C 0xAEE2 los centavos del marcador
+C 0xAEF0 su sitio en la VRAM
+C 0xAEFB viga tumbada
+C 0xAF01 fija
+C 0xAF3A 1, sin plano
+C 0xAF53 fija
+C 0xAF89 1, sin plano
+C 0xAFD3 el reloj 4: el premio
+C 0xAFE1 la viga del premio
+C 0xAFE8 la punta de la viga del premio
+C 0xAFED cuanto le falta al premio
+C 0xAFF3 el piso del premio
+C 0xAFFA donde estaba el obrero
+C 0xB006 la suerte: por encima, premio
+C 0xB030 al VDP
+C 0xB035 al VDP
+C 0xB038 tiempo para el VDP
+C 0xB03A tiempo para el VDP
+C 0xB03C bit 5, el obrero parado; bit 6, el boton sigue apretado
+C 0xB044 pares, las tumbadas; impares, las de pie
+C 0xB057 uno de cada dos
+C 0xB060 cuadros con la palanca a medias
+C 0xB066 el mando
+C 0xB06E el mando
+C 0xB07A el mando
+C 0xB082 pasando
+C 0xB086 se ha movido
+C 0xB08A la casilla del obrero
+C 0xB090 el mando
+C 0xB0C2 el mando
+C 0xB0D9 pasando
+C 0xB0DF se ha movido
+C 0xB0EA el mando
+C 0xB12E el estado de su reloj
+C 0xB133 el estado de su reloj
+C 0xB142 hacia donde mira el obrero
+C 0xB154 cuadros hasta el paso siguiente
+C 0xB165 cuanto le falta al obrero
+C 0xB169 el mando
+C 0xB187 la rutina del reloj 0
+C 0xB18E cuantos faltan
+C 0xB198 el paso del letrero
+C 0xB1AF lo que tocaba, guardado
+C 0xB1B8 viga tumbada
+C 0xB1BE lo que toca el obrero
+C 0xB1C6 las direcciones que valen
+C 0xB1CB cuadros con la palanca a medias
+C 0xB1DE lo que toca el obrero
+C 0xB1E4 hacia donde mira el obrero
+C 0xB1E7 viga tumbada
+C 0xB209 los cuadros que tardara en pasar
+C 0xB212 los pasos de este sentido
+C 0xB21A hacia donde mira el obrero
+C 0xB21D viga tumbada
+C 0xB23F los cuadros que tardara en pasar
+C 0xB248 los pasos de este sentido
+C 0xB254 la Y del obrero
+C 0xB259 probando a pasar
+C 0xB26F lo que falta en Y
+C 0xB27D pares, las tumbadas; impares, las de pie
+C 0xB288 como corregir la X
+C 0xB28C como corregir la Y
+C 0xB294 la casilla del obrero
+C 0xB29F la postura del obrero
+C 0xB2B0 el reloj 2: el ascensor
+C 0xB2BB cuanto le falta al premio
+C 0xB2C3 la Y del obrero
+C 0xB2CF el piso: bit 0, atornillado; 1, edificio bien; 6, viene de otro; 7, montandose
+C 0xB2E1 lo que toca el obrero
+C 0xB2E6 la primera viga tumbada
+C 0xB2F2 la primera viga de pie
+C 0xB2F6 viga tumbada
+C 0xB307 viga tumbada
+C 0xB311 como corregir la X
+C 0xB323 su sitio en el piso, arriba
+C 0xB366 fuera por poco
+C 0xB36D como corregir la X
+C 0xB374 como corregir la X
+C 0xB37F su sitio en el piso, arriba
+C 0xB388 su recorrido
+C 0xB39F la X del obrero en el piso
+C 0xB3CE fuera por poco
+C 0xB3D5 como corregir la X
+C 0xB3DF como corregir la Y
+C 0xB3E5 su sitio en el piso, arriba
+C 0xB428 fuera por poco
+C 0xB42F como corregir la Y
+C 0xB436 como corregir la Y
+C 0xB441 su sitio en el piso, arriba
+C 0xB487 fuera por poco
+C 0xB48E como corregir la Y
+C 0xB492 probando a pasar
+C 0xB4B9 los cuadros que tardara en pasar
+C 0xB4FD como corregir la Y
+C 0xB532 como corregir la X
+C 0xB537 hacia donde mira el obrero
+C 0xB55F los cuadros que tardara en pasar
+C 0xB568 los pasos de este sentido
+C 0xB570 hacia donde mira el obrero
+C 0xB573 viga tumbada
+C 0xB59A los cuadros que tardara en pasar
+C 0xB5A3 los pasos de este sentido
+C 0xB5AA el mapa del piso
+C 0xB5C3 la casilla de destino
+C 0xB5D0 lo que tocaba, guardado
+C 0xB5D9 viga tumbada
+C 0xB5DF lo que toca el obrero
+C 0xB5E8 las direcciones que valen
+C 0xB5ED cuadros con la palanca a medias
+C 0xB600 lo que toca el obrero
+C 0xB604 la casilla del obrero
+C 0xB60D pares, las tumbadas; impares, las de pie
+C 0xB61C hacia donde mira el obrero
+C 0xB625 hacia donde mira el obrero
+C 0xB634 el paso de la animacion
+C 0xB637 cuadros hasta el paso siguiente
+C 0xB63E el paso de la animacion
+C 0xB64E el paso de la animacion
+C 0xB651 los pasos de este sentido
+C 0xB65A cuadros hasta el paso siguiente
+C 0xB661 la postura del obrero
+C 0xB666 la Y del obrero
+C 0xB691 la rutina del ascensor
+C 0xB694 lo hundido que esta el ascensor
+C 0xB698 lo hundido que esta el ascensor
+C 0xB69E la postura del obrero
+C 0xB6AA el piso que se ve
+C 0xB6B4 cada cuantos cuadros
+C 0xB6BB la X del obrero
+C 0xB6E5 lo que le queda al premio
+C 0xB6FB los premios que faltan para la vida
+C 0xB6FE encendido
+C 0xB707 la suerte: por encima, premio
+C 0xB70A el reloj 4: el premio
+C 0xB719 el piso que se ve
+C 0xB722 el reloj 5: el obrero
+C 0xB735 la viga del premio
+C 0xB745 el estado de su reloj
+C 0xB74A el estado de su reloj
+C 0xB779 encendido
+C 0xB77D el piso del premio
+C 0xB780 el piso que se ve
+C 0xB788 donde esta el color del premio
+C 0xB793 cuadros con la palanca a medias
+C 0xB796 los premios que faltan para la vida
+C 0xB7B1 lo que vale un tornillo
+C 0xB7B4 los centavos del marcador
+C 0xB802 el juego: 0, sin reloj
+C 0xB80F el dinero
+C 0xB847 al VDP
+C 0xB86C tiempo para el VDP
+C 0xB86D tiempo para el VDP
+C 0xB86E tiempo para el VDP
+C 0xB871 al VDP
+C 0xB87F al VDP
+C 0xB88A 1, dos jugadores
+C 0xB8AD el estado de la viga
+C 0xB8BD su sitio en la VRAM
+C 0xB8E8 su sitio en la VRAM
+C 0xB8EB su sitio en la VRAM, abajo
+C 0xB93B su sitio en la VRAM
+C 0xB93E su sitio en la VRAM, abajo
+C 0xB95A el estado de la viga
+C 0xB965 su sitio en la VRAM, abajo
+C 0xB968 lo que mide
+C 0xB9A1 el otro A
+C 0xB9A4 el otro A
+C 0xB9BB hacia el final
+C 0xB9C5 su sitio en la VRAM
+C 0xB9C8 su sitio en la VRAM, abajo

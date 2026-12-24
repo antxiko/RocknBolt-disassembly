@@ -1,0 +1,77 @@
+# Puntos de entrada que el trazado NO puede deducir solo, y de donde sale cada uno.
+0x801b   # INIT: cabecera 0x8002
+0x802d   # gancho H.KEYI: 0x801F escribe "jp 802D" en FD9A
+0x86e4   # 0x8551 la guarda en E10D; la salta 0x86AE
+0x86af   # vuelta de ese jp (hl): 0x86A7 la mete en la pila
+0x87eb   # vuelta del jp (hl) de los relojes: 0x87E6 la mete en la pila
+0x8138   # vuelta del jp (iy) de 0x8136: 0x8132 la mete en la pila
+0x8885   # vuelta del jp (ix) de 0x8883: 0x887D la mete en la pila
+0x8b9c   # jp (ix) de 0x8883: ix puesto en 0x8C02 y 0x8C35
+0x87f0   # reloj 0, de salida: tabla 0x9762
+0xa4a1   # reloj 1, al empezar edificio: tabla 0x9767
+0x8c96   # reloj 2, al empezar edificio: tabla 0x976C
+0x9e33   # reloj 3, al empezar edificio: tabla 0x9771
+0xb6a2   # reloj 4, al empezar edificio: tabla 0x9776
+0xb158   # reloj 5, al empezar edificio: tabla 0x977B
+0x9440   # reloj 1 del titulo: 0x8562
+0x93ed   # reloj 1: 0x9454
+0x934b   # reloj 1: 0x940D
+0x88b5   # reloj: 0x889E
+0x88c1   # reloj 5: 0x8A39 la guarda en E178
+0x88e9   # reloj: 0x88BA
+0x8a80   # reloj: 0x88F5
+0x89ec   # reloj: 0x8A80
+0x8a30   # reloj: 0x8A1F
+0x888a   # reloj: 0x8A34
+0x87f0   # reloj 0: 0x8A69
+0x885d   # reloj: 0x8A70 la guarda en E16E
+0x898c   # reloj 2: 0x8CED la guarda en E169
+0x89cd   # reloj 2: 0x89C6
+0x8d97   # reloj 2: 0x89CD
+0x8c81   # reloj 2: 0x910A, 0x8D3F, 0xB68E
+0x8d12   # reloj 2: 0x8CB8
+0xad37   # reloj 5: 0x8900 y otras
+0xb169   # reloj 5: 0xB15D
+0xb604   # reloj 5: 0xAE8F
+0xb666   # reloj 5: 0xB2AB
+0xb6ed   # reloj 4: 0xB6DD
+0xa4d0   # vuelta que mete en la pila 0xA4C2
+0xa4ff   # vuelta que mete en la pila 0xA4F1
+0x925b   # vuelta que mete en la pila 0x924C
+0x918e   # vuelta que mete en la pila 0x9186
+0xadcb   # jp (hl) por E101: 0xB368 y otras
+0xade8   # jp (hl) por E101: 0xB3D2 y otras
+0xae05   # jp (hl) por E0FF: 0xB42A y otras
+0xae29   # jp (hl) por E0FF: 0xB489 y otras
+0xb501   # jp (hl) por E101 y E0FF: el ret pelado
+0xb0af   # vuelta que mete en la pila 0xB0A3
+0xb0d9   # vuelta que mete en la pila 0xB0CD
+0xb0f5   # vuelta que mete en la pila 0xB0BE y 0xB0E5
+0xb11c   # vuelta que mete en la pila 0xB103
+0xb27d   # vuelta que mete en la pila 0xB278
+0xb28c   # vuelta que mete en la pila 0xB284
+0xad4e   # jp (hl) de 0xB293 vuelve aqui: 0xB28F la mete en la pila
+0xb93b   # vuelta que mete en la pila 0xB922
+0xb9c5   # vuelta que mete en la pila 0xB9B5
+0xba22   # tabla 0xB9F6: sonido 0
+0xbafe   # tabla 0xB9F6: sonido 1
+0xbaf3   # tabla 0xB9F6: sonido 2
+0xbb33   # tabla 0xB9F6: sonido 3
+0xbb53   # tabla 0xB9F6: sonido 4
+0xbb2d   # tabla 0xB9F6: sonido 5
+0xbb21   # tabla 0xB9F6: sonido 6
+0xbb09   # tabla 0xB9F6: sonido 7
+0xbb63   # tabla 0xB9F6: sonido 8
+0xbb73   # tabla 0xB9F6: sonido 9
+0xbb83   # tabla 0xB9F6: sonido 10
+0xbb93   # tabla 0xB9F6: sonido 11
+0xbb0f   # tabla 0xB9F6: sonido 13
+0xbb27   # tabla 0xB9F6: sonido 14
+0xbb43   # tabla 0xB9F6: sonido 15
+0xbba9   # tabla 0xB9F6: sonido 16
+0xbba3   # tabla 0xB9F6: sonido 17
+0xbae3   # tabla 0xB9F6: sonido 18
+0xbad3   # tabla 0xB9F6: sonido 19
+0xbb15   # tabla 0xB9F6: sonido 20
+0xbb1b   # tabla 0xB9F6: sonido 21
+0xb262   # reloj 5: 0xB25B

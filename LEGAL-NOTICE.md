@@ -4,7 +4,7 @@
 
 ## Who owns what
 
-**The game is not ours.** *Rock n' Bolt* is a **Activision** game (1983) for the MSX. All rights over the game remain with
+**The game is not ours.** *Rock n' Bolt* is a game by **Activision** (1985) for the MSX. All rights over the game remain with
 their holders.
 
 **What is ours** are the tools in this repository, the comments in the listing,
